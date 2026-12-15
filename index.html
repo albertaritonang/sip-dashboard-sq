@@ -32,7 +32,7 @@ html,body{margin:0}
 body{font-family:'Instrument Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
 h1,h2,h3,h4{font-family:'Poppins',sans-serif;margin:0;letter-spacing:-.01em;font-weight:600}
 p{margin:0}
-button,select,input{font:inherit;color:inherit}
+button,select,input,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 [hidden]{display:none !important}
 .num{font-variant-numeric:tabular-nums}
@@ -89,6 +89,36 @@ html{transition:background-color .2s}
 .pm-side{display:flex;flex-direction:column;gap:12px;align-items:flex-start}
 .pm-side .big-stat{margin:0}
 .pm-side p{color:var(--ink-2)}
+
+/* ---------- cari, editor, toast ---------- */
+.head-actions{display:flex;gap:8px;flex-wrap:wrap}
+.list-search{display:flex;gap:8px;margin-bottom:14px}
+.list-search-box{position:relative;flex:1;display:block}
+.list-search-box svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--muted)}
+.list-search-box input{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 14px 11px 40px;background:var(--hover);font-size:14px}
+.list-search-box input:focus{background:var(--surface);border-color:#B4BDCA;outline:none;box-shadow:0 0 0 3px var(--blue-soft)}
+.list-search .btn{padding:0 22px}
+.editor{display:flex;flex-direction:column}
+.ed-form{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;align-content:start}
+.ed-form .full{grid-column:1/-1}
+.ed-form label{display:block;font-size:12px;font-weight:600;color:var(--ink-2);margin-bottom:5px}
+.ed-form label .req{color:var(--red)}
+.ed-form input,.ed-form select,.ed-form textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:var(--surface);font-size:13.5px;line-height:1.45}
+.ed-form textarea{resize:vertical;min-height:70px}
+.ed-form input:focus,.ed-form select:focus,.ed-form textarea:focus{outline:none;border-color:#B4BDCA;box-shadow:0 0 0 3px var(--blue-soft)}
+.ed-form .hint{font-size:11.5px;color:var(--muted);margin-top:4px}
+.ed-form .changed{border-color:var(--blue);background:var(--blue-soft)}
+.ed-section{grid-column:1/-1;font:600 13px 'Poppins',sans-serif;color:var(--ink);padding-top:6px;border-top:1px solid var(--line-2);margin-top:4px}
+.ed-section:first-child{border-top:0;padding-top:0;margin-top:0}
+.ed-err{grid-column:1/-1;background:var(--red-soft);color:var(--red-dark);border-radius:10px;padding:10px 12px;font-size:13px;font-weight:600}
+.ed-foot{position:sticky;bottom:0;display:flex;gap:8px;align-items:center;padding:14px 24px;border-top:1px solid var(--line);background:var(--surface)}
+.btn-danger-ghost{border-color:transparent;background:none;color:var(--red)}
+.btn-danger-ghost:hover{background:var(--red-soft);border-color:transparent}
+.btn[disabled]{opacity:.6;cursor:wait}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:150;background:#121A2F;color:#FFFFFF;padding:11px 18px;border-radius:12px;font-size:13.5px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:min(560px,92vw);display:flex;gap:10px;align-items:center}
+.toast.err{background:var(--red)}
+.toast.ok::before{content:"";width:8px;height:8px;border-radius:50%;background:#6EF0C6;flex-shrink:0}
+@media (max-width:640px){ .ed-form{grid-template-columns:1fr} .list-search .btn{padding:0 14px} }
 
 /* ---------- cetak ---------- */
 @media print{
@@ -698,13 +728,26 @@ button.bar-row.sel{background:var(--red-soft);box-shadow:inset 0 0 0 1.5px var(-
         <h1 class="page-title">Daftar temuan</h1>
         <p class="page-sub">Pilih status, saring, lalu klik temuan untuk melihat RCA, action item, dan feedback unit tujuan.</p>
       </div>
-      <button class="btn" onclick="exportList()">
-        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4-4-4m4 4V4"/></svg>
-        Unduh CSV
-      </button>
+      <div class="head-actions">
+        <button class="btn" onclick="exportList()">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4-4-4m4 4V4"/></svg>
+          Unduh CSV
+        </button>
+        <button class="btn btn-red" onclick="openEditor(null)">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
+          Tambah temuan
+        </button>
+      </div>
     </div>
 
     <div class="card">
+      <form class="list-search" onsubmit="event.preventDefault(); runListSearch()">
+        <label class="list-search-box" for="listSearch">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="M20 20l-3.5-3.5"/></svg>
+          <input id="listSearch" type="search" placeholder="Cari temuan: ketik topik, isi temuan, unit, PIC, atau kata di RCA" autocomplete="off" />
+        </label>
+        <button type="submit" class="btn btn-primary">Cari</button>
+      </form>
       <div id="statusChips" class="chips"></div>
       <button id="filterToggle" class="btn filter-toggle" onclick="toggleFilters()" aria-expanded="false">
         <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5h18M6 12h12M10 19h4"/></svg>
@@ -940,6 +983,10 @@ button.bar-row.sel{background:var(--red-soft);box-shadow:inset 0 0 0 1.5px var(-
         <h2 id="mTitle" class="drawer-title"></h2>
         <div id="mPills" class="drawer-pills"></div>
       </div>
+      <button id="editBtn" class="btn" onclick="openEditor(currentIssue)" title="Ubah atau hapus temuan ini di Google Sheet">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.2 5.2l3.6 3.6M4 20l4.2-1 10.6-10.6a2.5 2.5 0 00-3.6-3.6L4.6 15.4 4 20z"/></svg>
+        <span>Edit</span>
+      </button>
       <button id="copyBtn" class="btn" onclick="copyIssue()" title="Salin ringkasan untuk dikirim lewat WhatsApp atau email">
         <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path stroke-linecap="round" d="M5 15V6a2 2 0 012-2h9"/></svg>
         <span>Salin</span>
@@ -959,6 +1006,46 @@ button.bar-row.sel{background:var(--red-soft);box-shadow:inset 0 0 0 1.5px var(-
   </aside>
 </div>
 
+<!-- Editor temuan -->
+<div id="editorWrap" class="drawer-wrap" hidden onclick="if(event.target===this) closeEditor()">
+  <aside class="drawer editor" role="dialog" aria-modal="true" aria-labelledby="edTitle">
+    <div class="drawer-head">
+      <div style="flex:1;min-width:0">
+        <p class="meta" id="edMeta">Perubahan langsung disimpan ke Google Sheet</p>
+        <h2 id="edTitle" class="drawer-title">Edit temuan</h2>
+      </div>
+      <button class="btn btn-icon btn-ghost" onclick="closeEditor()" aria-label="Tutup">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <form id="edForm" class="drawer-body ed-form" onsubmit="event.preventDefault(); saveEditor()"></form>
+    <div class="ed-foot">
+      <button id="edDelete" class="btn btn-danger-ghost" type="button" onclick="askDelete()">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M10 11v6m4-6v6M5 7l1 12a2 2 0 002 2h8a2 2 0 002-2l1-12M9 7V4h6v3"/></svg>
+        Hapus temuan
+      </button>
+      <span style="flex:1"></span>
+      <button class="btn" type="button" onclick="closeEditor()">Batal</button>
+      <button id="edSave" class="btn btn-red" type="button" onclick="saveEditor()">Simpan ke Sheet</button>
+    </div>
+  </aside>
+</div>
+
+<!-- Konfirmasi hapus -->
+<div id="confirmModal" class="modal" hidden onclick="if(event.target===this) closeConfirm()">
+  <div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="cfTitle" style="max-width:460px">
+    <h2 id="cfTitle" class="sheet-title">Hapus temuan ini?</h2>
+    <p id="cfText" class="help" style="margin-top:10px"></p>
+    <p class="help" style="font-size:13px;color:var(--muted)">Barisnya dipindah ke tab "SIP_Terhapus" di Google Sheet, jadi masih bisa dikembalikan manual.</p>
+    <div class="sheet-actions" style="justify-content:flex-end">
+      <button class="btn" onclick="closeConfirm()">Batal</button>
+      <button id="cfYes" class="btn btn-red" onclick="doDelete()">Ya, hapus</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
 <!-- Sumber data -->
 <div id="scriptModal" class="modal" hidden onclick="if(event.target===this) closeScriptModal()">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="scriptTitle">
@@ -973,6 +1060,11 @@ button.bar-row.sel{background:var(--red-soft);box-shadow:inset 0 0 0 1.5px var(-
       <label for="scriptUrlField">URL Web App</label>
       <input type="url" id="scriptUrlField" placeholder="https://script.google.com/macros/s/…/exec" />
     </div>
+    <div class="field" style="margin-top:14px">
+      <label for="editPinField">PIN edit (untuk menambah, mengubah, dan menghapus temuan)</label>
+      <input type="password" id="editPinField" placeholder="Sama dengan EDIT_PIN di Apps Script" autocomplete="off" />
+    </div>
+    <p class="help" style="font-size:12px;color:var(--muted);margin:6px 0 0">PIN hanya disimpan di browser ini. Tanpa PIN, dashboard tetap bisa dibaca tapi tidak bisa mengubah data.</p>
     <p id="scriptUrlError" class="upload-msg err" hidden></p>
     <div class="sheet-actions">
       <button class="btn btn-ghost" onclick="pickFileFromModal()">Pakai file CSV/Excel</button>
@@ -1002,6 +1094,7 @@ const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw2v2rmr6fWj
 const SCRIPT_KEY = "sip_script_url_v2";
 const DEMO_MODE_KEY = "sip_sidebar_bento_force_demo";
 const UPLOAD_KEY = "sip_uploaded_dataset_v1";
+const EDIT_PIN_KEY = "sip_edit_pin";
 const SYNC_INTERVAL_MS = 30000;
 const SLA_DAYS = 30;
 const EMPTY = "(Belum diisi)";
@@ -1034,6 +1127,7 @@ let stripAnimated = false;
 let currentKind = "connecting";
 let currentView = "home";
 let groupBy = "unit";
+let sheetEditable = false;
 
 const LF_DEFAULT = { ids: null, idsLabel: "", status: "ALL", unit: "ALL", priority: "ALL", product: "ALL", uic: "ALL", pic: "ALL", source: "ALL", sort: "aging", q: "", limit: 40 };
 let LF = { ...LF_DEFAULT };
@@ -1165,7 +1259,7 @@ function mapRow(r, i) {
   const period = periodRaw || (ackD ? `${ackD.getFullYear()}-${String(ackD.getMonth() + 1).padStart(2, "0")}` : "Tanpa tanggal");
   const assignedTo = toText(get("assignedTo", "Assigned to", "PIC")) || "-";
   const d = {
-    _k: i, period,
+    _k: i, _raw: r, _row: r && r._row ? Number(r._row) : null, period,
     topic: toText(get("topic", "Topic", "Topik")) || "-",
     issue: toText(get("issue", "Issue", "Title", "Judul", "Temuan")) || "-",
     ackDate: ackD, doneDate: doneD, targetDate: targetD,
@@ -1348,6 +1442,7 @@ async function fetchLiveData(manual = false) {
     const detail = payload && payload.updatedAt
       ? "dibaca " + new Date(payload.updatedAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })
       : "Google Sheet";
+    sheetEditable = !!(payload && payload.editable) || arr.some(r => r && r._row);
     const switching = currentKind !== "live";
     if (importedMsListRows) clearUploadState();
     const sig = JSON.stringify(arr);
@@ -1389,6 +1484,7 @@ function switchView(name) {
 function goList(patch) {
   LF = { ...LF_DEFAULT, q: "", ...patch };
   $("globalSearch").value = LF.q;
+  $("listSearch").value = LF.q;
   syncListControls();
   renderList();
   switchView("list");
@@ -1678,7 +1774,7 @@ function renderList() {
   $("activeFilters").querySelectorAll("[data-k]").forEach(b => b.onclick = () => {
     const k = b.dataset.k;
     if (k === "all") { goList({ status: LF.status, sort: LF.sort }); return; }
-    if (k === "q") { LF.q = ""; $("globalSearch").value = ""; }
+    if (k === "q") { LF.q = ""; $("globalSearch").value = ""; $("listSearch").value = ""; }
     else if (k === "ids") { LF.ids = null; LF.idsLabel = ""; }
     else LF[k] = "ALL";
     syncListControls(); renderList();
@@ -2177,9 +2273,195 @@ function closeIssueModal() {
   if (lastFocus) lastFocus.focus();
 }
 
+/* ---------- edit, tambah, hapus temuan (tulis ke Google Sheet) ---------- */
+const EDIT_FIELDS = [
+  { sec: "Temuan" },
+  { k: "issue", label: "Temuan (Issue)", type: "textarea", rows: 2, full: true, req: true, headers: ["Issue", "Title", "Judul", "Temuan"], get: d => d.issue === "-" ? "" : d.issue },
+  { k: "topic", label: "Topik", headers: ["Topic", "Topik"], get: d => d.topic === "-" ? "" : d.topic, list: "dlTopic" },
+  { k: "status", label: "Status", type: "select", options: ["Open", "In progress", "Waiting for fixing", "Hold", "Completed"], headers: ["Status"], get: d => d.statusRaw },
+  { sec: "Prioritas" },
+  { k: "priority", label: "Prioritas", type: "select", options: ["", "Critical", "High", "Normal", "Low"], headers: ["Priority", "Prioritas"], get: d => d.priority === "Not set" ? "" : d.priority },
+  { k: "severity", label: "Severity", type: "select", options: ["", "Top Management Concern", "Financial", "Others"], headers: ["Severity"], get: d => d.severity === "-" ? "" : d.severity },
+  { k: "traffic", label: "Traffic Daily (KIP/hari)", type: "number", headers: ["Traffic Daily"], get: d => d.traffic ?? "" },
+  { k: "effort", label: "Improvement Effort", type: "select", options: ["", "HIGH", "MEDIUM", "LOW"], headers: ["Improvement Effort"], get: d => d.effort === "-" ? "" : d.effort.toUpperCase() },
+  { sec: "Penanggung jawab" },
+  { k: "unit", label: "Unit owner", multi: true, headers: ["Unit", "Unit Owner", "Unit Tujuan"], get: d => d.units.filter(x => x !== "Unassigned").join(", "), list: "dlUnit", hint: "Lebih dari satu? Pisahkan dengan koma" },
+  { k: "uic", label: "UIC CCM", multi: true, headers: ["UIC CCM", "UIC"], get: d => d.uics.filter(x => x !== EMPTY).join(", "), list: "dlUic", hint: "Pisahkan dengan koma" },
+  { k: "assigned", label: "PIC (Assigned to)", headers: ["Assigned to", "PIC"], get: d => d.assignedTo === "-" ? "" : d.assignedTo, list: "dlPic" },
+  { k: "source", label: "Sumber", headers: ["Source", "Sumber"], get: d => d.source === EMPTY ? "" : d.source, list: "dlSource" },
+  { k: "product", label: "Produk", multi: true, headers: ["Product", "Produk"], get: d => d.products.filter(x => x !== EMPTY).join(", "), list: "dlProduct", hint: "mis. Mobile, Fixed" },
+  { k: "channel", label: "Channel", multi: true, headers: ["Channel", "Kanal"], get: d => d.channels.filter(x => x !== EMPTY).join(", "), list: "dlChannel", hint: "mis. Call Center, eCare" },
+  { sec: "Tanggal" },
+  { k: "ack", label: "Ack Date", type: "date", headers: ["Ack Date", "Tanggal Ack"], get: d => isoDate(d.ackDate) },
+  { k: "target", label: "Target Closing", type: "date", headers: ["Target Closing"], get: d => isoDate(d.targetDate) },
+  { k: "done", label: "Tanggal Selesai", type: "date", headers: ["Tanggal Selesai"], get: d => isoDate(d.doneDate), hint: "Terisi otomatis hari ini saat status diubah ke Completed" },
+  { sec: "Analisis & tindak lanjut" },
+  { k: "rca", label: "RCA (root cause)", type: "textarea", rows: 4, full: true, headers: ["RCA", "Root Cause"], get: d => d.rca === "-" ? "" : d.rca },
+  { k: "action", label: "Action item", type: "textarea", rows: 4, full: true, headers: ["Action Item", "Action"], get: d => d.actionItem === "-" ? "" : d.actionItem },
+  { k: "followup", label: "Feedback / follow up unit tujuan", type: "textarea", rows: 4, full: true, headers: ["FollowUp", "Follow Up", "Feedback"], get: d => d.followUp || "" }
+];
+let editing = null;      // temuan yang sedang diedit (null = tambah baru)
+let edInitial = {};
+
+function showToast(msg, type = "ok") {
+  const t = $("toast");
+  t.textContent = msg;
+  t.className = "toast " + type;
+  t.hidden = false;
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => { t.hidden = true; }, type === "err" ? 6000 : 3200);
+}
+// Kenapa edit belum bisa? (null = bisa)
+function editBlocker() {
+  if (currentKind !== "live") return "Edit hanya bisa saat dashboard tersambung ke Google Sheet (status Live Sheets).";
+  if (!sheetEditable) return "Apps Script di Google Sheet belum mendukung edit. Ganti kodenya dengan Code.gs terbaru lalu deploy ulang (Versi baru).";
+  if (!store("get", EDIT_PIN_KEY)) return "PIN edit belum diisi. Buka Sumber data di menu kiri bawah, lalu isi PIN edit.";
+  return null;
+}
+// cari nama kolom asli di sheet untuk sebuah field
+function headerFor(fd, raw) {
+  const keys = Object.keys(raw || (dataset[0] && dataset[0]._raw) || {});
+  for (const h of fd.headers) { const hit = keys.find(k => normKey(k) === normKey(h)); if (hit) return hit; }
+  return fd.headers[0];
+}
+// kolom multi-pilihan disimpan dalam format yang sama dengan data yang sudah ada (["A","B"] atau A, B)
+function usesJsonList(fd, raw) {
+  const h = headerFor(fd, raw);
+  const sample = raw && String(raw[h] ?? "").trim() ? raw[h] : (dataset.find(d => String(d._raw?.[h] ?? "").trim()) || {})._raw?.[h];
+  return String(sample ?? "").trim().startsWith("[");
+}
+const toSheetDate = v => { const m = String(v).match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? `${m[3]}/${m[2]}/${m[1]}` : ""; };
+
+function openEditor(it) {
+  const block = editBlocker();
+  if (block) { showToast(block, "err"); if (/PIN/.test(block)) openScriptModal(); return; }
+  editing = it;
+  edInitial = {};
+  $("toast").hidden = true;
+  const uniq = fn => [...new Set(dataset.flatMap(d => [].concat(fn(d))).filter(v => v && v !== EMPTY && v !== "-" && v !== "Unassigned"))].sort();
+  const lists = {
+    dlTopic: uniq(d => d.topic), dlUnit: uniq(d => d.units), dlUic: uniq(d => d.uics), dlPic: uniq(d => d.assignedTo),
+    dlSource: uniq(d => d.source), dlProduct: uniq(d => d.products), dlChannel: uniq(d => d.channels)
+  };
+  const html = EDIT_FIELDS.map(fd => {
+    if (fd.sec) return `<div class="ed-section">${fd.sec}</div>`;
+    let val = it ? String(fd.get(it) ?? "") : (fd.k === "status" ? "Open" : fd.k === "ack" ? isoDate(startOfToday()) : "");
+    edInitial[fd.k] = it ? val : "";
+    const id = "ed_" + fd.k;
+    let ctrl;
+    if (fd.type === "select") {
+      const opts = fd.options.includes(val) ? fd.options : fd.options.concat([val]);
+      ctrl = `<select id="${id}" name="${fd.k}">${opts.map(o => `<option value="${esc(o)}" ${o === val ? "selected" : ""}>${o === "" ? "(kosong)" : esc(o)}</option>`).join("")}</select>`;
+    } else if (fd.type === "textarea") {
+      ctrl = `<textarea id="${id}" name="${fd.k}" rows="${fd.rows || 3}">${esc(val)}</textarea>`;
+    } else {
+      ctrl = `<input id="${id}" name="${fd.k}" type="${fd.type || "text"}" value="${esc(val)}" ${fd.list ? `list="${fd.list}"` : ""} ${fd.type === "number" ? 'min="0" step="1"' : ""} />`;
+    }
+    return `<div class="${fd.full ? "full" : ""}"><label for="${id}">${fd.label}${fd.req ? ' <span class="req">*</span>' : ""}</label>${ctrl}${fd.hint ? `<div class="hint">${fd.hint}</div>` : ""}</div>`;
+  }).join("") + Object.entries(lists).map(([id, arr]) => `<datalist id="${id}">${arr.map(v => `<option value="${esc(v)}"></option>`).join("")}</datalist>`).join("");
+  $("edForm").innerHTML = `<div id="edErr" class="ed-err" hidden></div>` + html;
+  $("edTitle").textContent = it ? "Edit temuan" : "Tambah temuan baru";
+  $("edMeta").textContent = it ? `Baris ${it._row} di Google Sheet. Kolom yang diubah ditandai biru.` : "Temuan baru ditambahkan sebagai baris paling bawah di Google Sheet.";
+  $("edDelete").hidden = !it;
+  $("edSave").textContent = it ? "Simpan ke Sheet" : "Tambahkan ke Sheet";
+  $("edSave").disabled = false;
+  // tandai kolom yang berubah + otomatis isi tanggal selesai
+  $("edForm").querySelectorAll("input,select,textarea").forEach(el => el.addEventListener("input", () => {
+    if (editing) el.classList.toggle("changed", el.value !== edInitial[el.name]);
+    if (el.name === "status" && el.value === "Completed" && !$("ed_done").value) {
+      $("ed_done").value = isoDate(startOfToday());
+      if (editing) $("ed_done").classList.toggle("changed", $("ed_done").value !== edInitial.done);
+    }
+  }));
+  $("issueModal").hidden = true;
+  $("editorWrap").hidden = false;
+  document.body.style.overflow = "hidden";
+  setTimeout(() => $("ed_issue").focus(), 50);
+}
+function closeEditor() {
+  $("editorWrap").hidden = true;
+  document.body.style.overflow = "";
+  editing = null;
+}
+function edError(msg) { const e = $("edErr"); e.textContent = msg; e.hidden = !msg; if (msg) e.scrollIntoView({ block: "nearest" }); }
+
+async function sheetWrite(action, payload) {
+  const url = getActiveScriptUrl();
+  const key = store("get", EDIT_PIN_KEY) || "";
+  // Content-Type text/plain supaya browser tidak mengirim preflight (Apps Script tidak menjawab OPTIONS)
+  const resp = await fetch(url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action, key, ...payload }) });
+  let res;
+  try { res = await resp.json(); } catch (e) { throw new Error("Jawaban Apps Script tidak terbaca. Pastikan sudah memakai Code.gs terbaru dan deploy ulang."); }
+  if (!res.ok) throw new Error(res.error || "Gagal menyimpan ke Google Sheet.");
+  return res;
+}
+
+async function saveEditor() {
+  const form = $("edForm");
+  const vals = {};
+  EDIT_FIELDS.filter(fd => fd.k).forEach(fd => { vals[fd.k] = form.elements[fd.k].value.trim(); });
+  if (!vals.issue) { edError("Isi dulu kolom Temuan (Issue)."); $("ed_issue").focus(); return; }
+  edError("");
+  const raw = editing ? editing._raw : null;
+  const fields = {};
+  EDIT_FIELDS.filter(fd => fd.k).forEach(fd => {
+    if (editing && vals[fd.k] === edInitial[fd.k]) return;           // hanya kirim kolom yang berubah
+    if (!editing && vals[fd.k] === "") return;
+    let v = vals[fd.k];
+    if (fd.type === "date") v = toSheetDate(v);
+    else if (fd.multi) {
+      const arr = v.split(/\s*[,;]\s*/).filter(Boolean);
+      v = usesJsonList(fd, raw) ? (arr.length ? JSON.stringify(arr) : "") : arr.join(", ");
+    } else if (fd.type === "number") v = v === "" ? "" : Number(v);
+    fields[headerFor(fd, raw)] = v;
+  });
+  if (editing && !Object.keys(fields).length) { showToast("Tidak ada yang diubah."); closeEditor(); return; }
+
+  const btn = $("edSave");
+  btn.disabled = true; btn.textContent = "Menyimpan…";
+  try {
+    const res = editing
+      ? await sheetWrite("update", { row: editing._row, match: { [headerFor(EDIT_FIELDS[1], raw)]: editing._raw[headerFor(EDIT_FIELDS[1], raw)] }, fields })
+      : await sheetWrite("add", { fields });
+    const skipped = (res.skipped || []).length ? ` Kolom ${res.skipped.join(", ")} tidak ada di Sheet, jadi dilewati.` : "";
+    const wasEdit = !!editing;
+    closeEditor();
+    showToast((wasEdit ? "Perubahan tersimpan di Google Sheet." : "Temuan baru ditambahkan ke Google Sheet.") + skipped);
+    await fetchLiveData(true);
+  } catch (err) {
+    edError(err.message);
+    btn.disabled = false; btn.textContent = editing ? "Simpan ke Sheet" : "Tambahkan ke Sheet";
+  }
+}
+
+function askDelete() {
+  if (!editing) return;
+  $("cfText").textContent = `"${editing.issue}" akan dihapus dari Google Sheet.`;
+  $("cfYes").disabled = false; $("cfYes").textContent = "Ya, hapus";
+  $("confirmModal").hidden = false;
+  $("cfYes").focus();
+}
+function closeConfirm() { $("confirmModal").hidden = true; }
+async function doDelete() {
+  if (!editing) return;
+  const it = editing;
+  $("cfYes").disabled = true; $("cfYes").textContent = "Menghapus…";
+  try {
+    const h = headerFor(EDIT_FIELDS[1], it._raw);
+    await sheetWrite("delete", { row: it._row, match: { [h]: it._raw[h] } });
+    closeConfirm(); closeEditor();
+    showToast("Temuan dihapus dan disimpan di tab SIP_Terhapus.");
+    await fetchLiveData(true);
+  } catch (err) {
+    closeConfirm();
+    edError(err.message);
+  }
+}
+
 /* ---------- sumber data ---------- */
 function openScriptModal() {
   $("scriptUrlField").value = getActiveScriptUrl();
+  $("editPinField").value = store("get", EDIT_PIN_KEY) || "";
   $("scriptUrlError").hidden = true;
   $("scriptModal").hidden = false;
   $("scriptUrlField").focus();
@@ -2198,6 +2480,9 @@ function saveScriptEndpoint() {
     errEl.textContent = "URL harus diawali https://script.google.com/macros/s/ dan berakhiran /exec.";
     errEl.hidden = false; return;
   }
+  const pin = $("editPinField").value.trim();
+  $("toast").hidden = true;
+  if (pin) store("set", EDIT_PIN_KEY, pin); else store("del", EDIT_PIN_KEY);
   clearUploadState();
   store("del", DEMO_MODE_KEY);
   if (v) store("set", SCRIPT_KEY, v); else store("del", SCRIPT_KEY);
@@ -2213,14 +2498,27 @@ document.querySelectorAll("select[data-af]").forEach(sel => sel.addEventListener
 }));
 Object.entries(LIST_SEL).forEach(([k, id]) => $(id).addEventListener("change", e => { LF[k] = e.target.value; LF.limit = 40; renderList(); }));
 let searchTimer = null;
+function setSearch(q, fromId) {
+  LF.q = q; LF.limit = 40;
+  if (fromId !== "globalSearch") $("globalSearch").value = q;
+  if (fromId !== "listSearch") $("listSearch").value = q;
+  renderList();
+}
 $("globalSearch").addEventListener("input", e => {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(() => {
-    LF.q = e.target.value; LF.limit = 40;
-    renderList();
+    setSearch(e.target.value, "globalSearch");
     if (currentView !== "list" && LF.q.trim()) switchView("list");
   }, 150);
 });
+$("listSearch").addEventListener("input", e => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => setSearch(e.target.value, "listSearch"), 150);
+});
+function runListSearch() {
+  setSearch($("listSearch").value, "listSearch");
+  $("itemList").scrollIntoView({ behavior: "smooth", block: "start" });
+}
 $("dirSearch").addEventListener("input", e => {
   const q = e.target.value.trim().toLowerCase();
   document.querySelectorAll("#dirBox .dir-group").forEach(g => {
@@ -2230,7 +2528,11 @@ $("dirSearch").addEventListener("input", e => {
   });
 });
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape") { closeIssueModal(); closeScriptModal(); toggleSidebar(false); }
+  if (e.key === "Escape") {
+    if (!$("confirmModal").hidden) { closeConfirm(); return; }
+    if (!$("editorWrap").hidden) { closeEditor(); return; }
+    closeIssueModal(); closeScriptModal(); toggleSidebar(false);
+  }
   if (e.key === "/" && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); $("globalSearch").focus(); }
 });
 window.addEventListener("scroll", () => { $("tip").hidden = true; }, { passive: true });
