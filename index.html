@@ -221,6 +221,9 @@ html{transition:background-color .2s}
 .lc-or::before,.lc-or::after{content:"";flex:1;height:1px;background:#D9DCE4}
 .lc-logo{height:5.87cqw;align-self:center;margin-top:auto}
 .login.shake .login-card{animation:lc-shake .4s}
+.lc-src{align-self:center;margin-top:.8em;border:0;background:none;color:#8A90A0;font:500 12px 'Instrument Sans',sans-serif;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.lc-src:hover{color:#E4002B}
+#scriptModal{z-index:400}
 @keyframes lc-shake{0%,100%{translate:0}25%{translate:-8px}50%{translate:7px}75%{translate:-4px}}
 
 /* layar sempit / HP: ilustrasi jadi banner, form di bawahnya */
@@ -723,6 +726,7 @@ button.bar-row.sel{background:var(--red-soft);box-shadow:inset 0 0 0 1.5px var(-
       <button type="submit" class="lc-btn" id="loginBtn"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 17l5-5-5-5m5 5H3m10-9h6a2 2 0 012 2v14a2 2 0 01-2 2h-6"/></svg><span>Login</span></button>
       <div class="lc-or"><span>or</span></div>
       <img class="lc-logo" id="loginLogoSmall" alt="Telkomsel" />
+      <button type="button" class="lc-src" onclick="openScriptModal()">Ganti sumber data</button>
     </form>
   </div>
 </div>
@@ -1286,8 +1290,8 @@ if (hasChart) {
 }
 
 // URL Web App Apps Script yang dipakai saat dashboard dibuka.
-const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw2v2rmr6fWje9p6777NEzm8B_lYOWIExtp7S4CFj4_xgzZesgI_Upbfm4UM2v90XrGUg/exec";
-const SCRIPT_KEY = "sip_script_url_v2";
+const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz89ooxsWsBq_VaOTZ2ySiYR_Ftx5dAlOPTZSkf484O3LRh5StCmpNBdvRR-zESmgPtdA/exec";
+const SCRIPT_KEY = "sip_script_url_v3";
 const DEMO_MODE_KEY = "sip_sidebar_bento_force_demo";
 const UPLOAD_KEY = "sip_uploaded_dataset_v1";
 const EDIT_PIN_KEY = "sip_edit_pin";
