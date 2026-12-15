@@ -356,6 +356,8 @@ button.bar-row.sel{background:var(--red-soft);box-shadow:inset 0 0 0 1.5px var(-
 .kpi .v{font:600 28px 'Poppins',sans-serif;line-height:1.25;margin-top:2px}
 .kpi .p{font-size:12px;color:var(--muted)}
 .chart-box{position:relative;height:240px}
+.age-box{height:320px}
+.age-seg{margin:-4px 0 14px}
 .chart-box.sm{height:190px}
 .kv{display:flex;flex-direction:column;margin-top:16px}
 #quickFacts{margin-top:18px;padding-top:6px;border-top:1px solid var(--line-2)}
@@ -654,20 +656,16 @@ button.bar-row.sel{background:var(--red-soft);box-shadow:inset 0 0 0 1.5px var(-
 
     <div class="card">
       <div class="card-head">
-        <h2 class="card-title"><span class="ct-ico" style="background:var(--amber-soft);color:var(--amber)"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 7v5l3 2"/></svg></span>Umur temuan yang masih terbuka</h2>
-        <span class="card-note">Satu titik satu temuan. Arahkan kursor untuk ringkasan, klik untuk detail.</span>
+        <h2 class="card-title"><span class="ct-ico" style="background:var(--amber-soft);color:var(--amber)"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 7v5l3 2"/></svg></span>Umur temuan yang masih terbuka, per unit</h2>
+        <span class="card-note">Klik batang untuk melihat daftar temuannya</span>
       </div>
-      <div id="stripBox"></div>
-      <div class="strip-foot">
-        <div class="keys">
-          <span class="key"><span class="sw round" style="background:#E4002B"></span>Critical</span>
-          <span class="key"><span class="sw round" style="background:#F28C28"></span>High</span>
-          <span class="key"><span class="sw round" style="background:#7D879A"></span>Normal</span>
-          <span class="key"><span class="sw round" style="background:#5DB8A3"></span>Low</span>
-          <span class="key"><span class="sw round" style="background:#C5CCD7"></span>Belum diisi</span>
-        </div>
-        <span id="stripNote"></span>
+      <div class="seg age-seg" role="group" aria-label="Kelompokkan per">
+        <button data-ag="unit" aria-pressed="true">Unit owner</button>
+        <button data-ag="uic" aria-pressed="false">UIC CCM</button>
+        <button data-ag="priority" aria-pressed="false">Prioritas</button>
       </div>
+      <div class="chart-box age-box"><canvas id="cAgeUnit" aria-label="Grafik batang umur temuan terbuka per unit" role="img"></canvas></div>
+      <p id="stripNote" class="card-note" style="margin-top:8px"></p>
     </div>
 
     <div class="row row-2e">
@@ -1425,7 +1423,7 @@ function renderOverview(errorMsg) {
     $("heroSub").textContent = errorMsg
       ? `Google Sheet tidak merespons (${errorMsg}). Periksa URL Web App lewat ikon gerigi di kanan atas, atau unggah file export MS Lists.`
       : "Hubungkan Google Sheet lewat ikon gerigi di kanan atas, atau unggah file export Microsoft Lists.";
-    $("stripBox").innerHTML = `<p class="empty">Belum ada data.</p>`;
+    if (chartMap.ageUnit) { chartMap.ageUnit.destroy(); delete chartMap.ageUnit; }
     ["stripNote"].forEach(id => $(id).textContent = "");
     ["attentionList", "statusLegend", "unitLoad", "recentList", "quickFacts"].forEach(id => $(id).innerHTML = "");
     $("attnCount").textContent = 0; $("donutTotal").textContent = 0;
@@ -1481,7 +1479,7 @@ function renderOverview(errorMsg) {
   ];
   $("quickFacts").innerHTML = qf.map((f, i) => `<div>${f[0]}<b>${f[1]}</b></div>`).join("");
 
-  renderStrip(active);
+  renderAgeChart(active);
 
   // Beban per unit
   const byUnit = {};
@@ -1511,53 +1509,79 @@ function renderOverview(errorMsg) {
     </button></li>`).join("") || `<li class="empty">Belum ada temuan dengan Ack Date.</li>`;
 }
 
-function renderStrip(active) {
-  const box = $("stripBox");
-  const pts = active.filter(d => d.aging !== null).sort((a, b) => a.aging - b.aging || a._k - b._k);
-  const undated = active.length - pts.length;
-  $("stripNote").textContent = undated ? `${undated} temuan aktif tanpa Ack Date tidak ditampilkan` : "";
-  if (!pts.length) { box.innerHTML = `<p class="empty">Tidak ada temuan aktif yang punya Ack Date.</p>`; return; }
-  const step = 15;
-  const cap = Math.max(60, Math.ceil(Math.max(...pts.map(d => d.aging)) / step) * step);
-  const lanes = [];
-  const placed = pts.map(d => {
-    const x = Math.min(d.aging, cap) / cap * 100;
-    let l = lanes.findIndex(lx => x - lx >= 1.7);
-    if (l < 0) { l = lanes.length; lanes.push(x); } else lanes[l] = x;
-    return { d, x, l };
-  });
-  const laneH = 19, H = lanes.length * laneH + 14, slaX = SLA_DAYS / cap * 100;
-  const ticks = []; for (let v = 0; v <= cap; v += step) ticks.push(v);
-  box.innerHTML = `
-    <div class="strip-plot" style="height:${H}px">
-      <div class="strip-breach" style="left:${slaX}%"></div>
-      <div class="strip-sla" style="left:${slaX}%"><span>Batas ${SLA_DAYS} hari</span></div>
-      ${placed.map(p => `<button class="pt" data-k="${p.d._k}" data-x="${p.x}"
-          style="left:${stripAnimated ? p.x : 0}%;bottom:${8 + p.l * laneH}px;background:${priColor(p.d.priority)}"
-          aria-label="${esc(p.d.topic)}, ${p.d.aging} hari, ${esc(p.d.unit)}"></button>`).join("")}
-    </div>
-    <div class="strip-axis num">${ticks.map((v, i) => `<span style="left:${v / cap * 100}%">${i === ticks.length - 1 ? v + " hari" : v}</span>`).join("")}</div>`;
-  const tip = $("tip");
-  box.querySelectorAll(".pt").forEach(btn => {
-    const d = dataset[+btn.dataset.k];
-    const show = () => {
-      tip.innerHTML = `<b>${esc(d.topic !== "-" ? d.topic : d.issue)}</b>${esc(d.unit)}, ${d.aging} hari, ${esc(d.priority === "Not set" ? "prioritas belum diisi" : d.priority)}`;
-      tip.hidden = false;
-      const r = btn.getBoundingClientRect(), tw = tip.offsetWidth;
-      tip.style.left = Math.min(window.innerWidth - tw - 8, Math.max(8, r.left + r.width / 2 - tw / 2)) + "px";
-      tip.style.top = (r.top - tip.offsetHeight - 8) + "px";
-    };
-    const hide = () => { tip.hidden = true; };
-    btn.addEventListener("mouseenter", show); btn.addEventListener("focus", show);
-    btn.addEventListener("mouseleave", hide); btn.addEventListener("blur", hide);
-    btn.addEventListener("click", () => { hide(); openIssue(d._k); });
-  });
-  if (!stripAnimated) {
-    stripAnimated = true;
-    const dots = box.querySelectorAll(".pt");
-    requestAnimationFrame(() => requestAnimationFrame(() => dots.forEach(b => { b.classList.add("anim"); b.style.left = b.dataset.x + "%"; })));
+// Grafik batang berkelompok: umur temuan terbuka per unit (aman / waspada / lewat batas)
+const AGE_GROUPS = [
+  ["Aman (0–14 hari)", a => a <= 14, "#0F8A7E"],
+  ["Waspada (15–30 hari)", a => a > 14 && a <= SLA_DAYS, "#D98E04"],
+  [`Lewat batas (> ${SLA_DAYS} hari)`, a => a > SLA_DAYS, "#E4002B"]
+];
+let ageGroupBy = "unit";
+const barValueLabels = {
+  id: "barValueLabels",
+  afterDatasetsDraw(chart) {
+    const { ctx } = chart;
+    ctx.save();
+    ctx.font = "600 12px 'Instrument Sans', sans-serif";
+    ctx.fillStyle = T().label;
+    ctx.textAlign = "center";
+    chart.data.datasets.forEach((ds, i) => {
+      const meta = chart.getDatasetMeta(i);
+      if (meta.hidden) return;
+      meta.data.forEach((bar, j) => { const v = ds.data[j]; if (v) ctx.fillText(v, bar.x, bar.y - 5); });
+    });
+    ctx.restore();
   }
+};
+function renderAgeChart(active) {
+  const pts = active.filter(d => d.aging !== null);
+  const undated = active.length - pts.length;
+  $("stripNote").textContent = undated ? `${undated} temuan terbuka belum punya Ack Date, jadi umurnya tidak bisa dihitung.` : "";
+  const keyOf = d => ageGroupBy === "unit" ? d.units : ageGroupBy === "uic" ? d.uics : [priLabel(d.priority)];
+  const groups = {};
+  pts.forEach(d => keyOf(d).forEach(k => { (groups[k] = groups[k] || []).push(d); }));
+  let cats = Object.keys(groups);
+  if (ageGroupBy === "priority") {
+    const order = ["Critical", "High", "Normal", "Low", "Belum diisi"];
+    cats.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  } else {
+    cats.sort((a, b) => groups[b].filter(d => d.aging > SLA_DAYS).length - groups[a].filter(d => d.aging > SLA_DAYS).length || groups[b].length - groups[a].length);
+    cats = cats.slice(0, 8);
+  }
+  const sets = AGE_GROUPS.map(([label, test, color]) => ({
+    label, backgroundColor: color, borderRadius: 4, maxBarThickness: 34, categoryPercentage: .7, barPercentage: .9,
+    data: cats.map(c => groups[c].filter(d => test(d.aging)).length)
+  }));
+  const maxV = Math.max(1, ...sets.flatMap(s => s.data));
+  makeChart("ageUnit", "cAgeUnit", {
+    type: "bar",
+    data: { labels: cats, datasets: sets },
+    plugins: [barValueLabels],
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      layout: { padding: { top: 18 } },
+      onHover: (e, els) => { e.native.target.style.cursor = els.length ? "pointer" : "default"; },
+      onClick: (e, els) => {
+        if (!els.length) return;
+        const cat = cats[els[0].index], g = AGE_GROUPS[els[0].datasetIndex];
+        const ids = new Set(groups[cat].filter(d => g[1](d.aging)).map(d => d._k));
+        setTimeout(() => goList({ ids, idsLabel: `${cat}, ${g[0].toLowerCase()}` }), 0);
+      },
+      plugins: {
+        legend: { position: "top", labels: { boxWidth: 12, boxHeight: 12, padding: 18, font: { size: 13 } } },
+        tooltip: { ...tooltip, callbacks: { title: it => it[0].label, label: it => ` ${it.dataset.label}: ${it.raw} temuan`, footer: () => "Klik untuk melihat temuannya" }, footerColor: "#AEB6C3", footerFont: { size: 11, weight: "400" } }
+      },
+      scales: {
+        x: { ...catAxis, ticks: { color: T().label, font: { size: 12, weight: "600" }, maxRotation: 0, autoSkip: false } },
+        y: { ...intAxis, suggestedMax: maxV + 1, title: { display: true, text: "Jumlah temuan", color: T().text } }
+      }
+    }
+  });
 }
+document.querySelectorAll(".age-seg button").forEach(b => b.addEventListener("click", () => {
+  ageGroupBy = b.dataset.ag;
+  document.querySelectorAll(".age-seg button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  renderAgeChart(dataset.filter(isActive));
+}));
 
 /* ---------- dropdown ---------- */
 function setOptions(id, list, labelFn) {
