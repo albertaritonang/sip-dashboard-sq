@@ -305,6 +305,8 @@ html{transition:background-color .2s}
 }
 
 /* ---------- akun di menu ---------- */
+.view-only #editBtn,.view-only #edDelete,.view-only button[onclick="openEditor(null)"]{display:none !important}
+.view-only .user-role{color:var(--muted)}
 .user-chip{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 10px;border-radius:12px;border:1px solid var(--line-2);background:var(--hover)}
 .user-av{width:34px;height:34px;border-radius:50%;background:var(--red);color:#FFFFFF;font:700 13px 'Poppins',sans-serif;display:grid;place-items:center;flex-shrink:0}
 .user-txt{min-width:0;flex:1;line-height:1.25}
@@ -2602,7 +2604,7 @@ function editBlocker() {
   if (currentKind !== "live") return "Edit hanya bisa saat dashboard tersambung ke Google Sheet (status Live Sheets).";
   if (!sheetEditable || !authEnabled) return "Apps Script di Google Sheet belum memakai login. Ganti kodenya dengan Code.gs terbaru lalu deploy ulang (Versi baru).";
   if (!authUser) return "Silakan masuk dulu.";
-  if (authUser.role !== "editor" && authUser.role !== "admin") return "Akun kamu hanya bisa melihat data (viewer). Minta admin SIP mengubah role kamu jadi editor.";
+  if (authUser.role !== "editor" && authUser.role !== "admin") return "Akun kamu hanya bisa melihat data. Minta admin SIP mengubah role kamu jadi editor.";
   return null;
 }
 // cari nama kolom asli di sheet untuk sebuah field
@@ -2857,12 +2859,13 @@ function logout() {
 }
 function renderUserChip() {
   const chip = $("userChip");
+  document.body.classList.toggle("view-only", !!authUser && authUser.role !== "editor" && authUser.role !== "admin");
   if (!authUser) { chip.hidden = true; return; }
   chip.hidden = false;
   const initials = String(authUser.name || authUser.username).split(/[\s_]+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join("");
   $("userAv").textContent = initials || "?";
   $("userName").textContent = authUser.name || authUser.username;
-  $("userRole").textContent = { admin: "Admin, bisa mengedit", editor: "Editor, bisa mengedit", viewer: "Viewer, hanya melihat" }[authUser.role] || authUser.role;
+  $("userRole").textContent = { admin: "Admin, bisa mengedit", editor: "Editor, bisa mengedit", viewer: "Viewer, hanya melihat", guest: "Tamu, hanya melihat" }[authUser.role] || authUser.role;
 }
 
 /* ---------- sumber data ---------- */
