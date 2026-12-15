@@ -260,7 +260,28 @@ button.bar-row:hover{background:var(--hover)}
 /* ---------- analitik ---------- */
 .filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:12px;align-items:end}
 .kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:18px 4px}
-.kpi{padding:2px 20px;border-left:1px solid var(--line-2)}
+.kpi{padding:8px 16px;margin:0 4px;border:0;border-left:1px solid var(--line-2);background:none;text-align:left;cursor:pointer;border-radius:0}
+.kpi:hover{background:var(--hover);border-radius:10px}
+.kpi.sel{background:var(--red-soft);border-radius:10px;box-shadow:inset 0 0 0 2px var(--red)}
+.kpi.dim{opacity:.45}
+.af-card{position:sticky;top:12px;z-index:20}
+.af-hint{display:flex;gap:10px;align-items:flex-start;background:var(--blue-soft);color:#1F3A8A;border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:14px}
+.af-hint svg{width:18px;height:18px;margin-top:1px}
+.af-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid var(--line-2)}
+.af-label{font-size:13px;font-weight:600;color:var(--ink-2)}
+.af-go{margin-left:auto}
+.chart-box canvas{cursor:pointer}
+button.bar-row.sel{background:var(--red-soft);box-shadow:inset 0 0 0 1.5px var(--red)}
+.bars.has-sel button.bar-row:not(.sel){opacity:.45}
+.kv button{display:flex;align-items:center;gap:8px;width:100%;padding:9px 6px;border:0;border-top:1px solid var(--line-2);background:none;font-size:13px;color:var(--ink-2);cursor:pointer;text-align:left;border-radius:6px}
+.kv button:first-child{border-top:0}
+.kv button:hover{background:var(--hover)}
+.kv button b{margin-left:auto;font:600 16px 'Poppins',sans-serif;color:var(--ink)}
+.kv button.sel{background:var(--red-soft);box-shadow:inset 0 0 0 1.5px var(--red)}
+.kv.has-sel button:not(.sel){opacity:.45}
+.matrix td{cursor:pointer;transition:transform .1s}
+.matrix td:hover{transform:scale(1.06)}
+.matrix td.sel{box-shadow:inset 0 0 0 3px var(--red) !important}
 .kpi:first-child{border-left:0}
 .kpi .k{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--ink-2)}
 .kpi .v{font:600 28px 'Poppins',sans-serif;line-height:1.25;margin-top:2px}
@@ -381,6 +402,7 @@ button.bar-row:hover{background:var(--hover)}
   .row-2,.row-2e,.row-3{grid-template-columns:1fr}
   .filters{grid-template-columns:1fr 1fr}
   .kpis{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:16px}
+  .af-card{position:static}
   .kpi:nth-child(4){border-left:0}
 }
 .filter-toggle{display:none}
@@ -639,22 +661,31 @@ button.bar-row:hover{background:var(--hover)}
         <p class="page-sub">Pola temuan per periode, produk, unit, dan prioritas.</p>
       </div>
     </div>
-    <div class="card">
+    <div class="card af-card">
+      <div class="af-hint">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.2 2.2L8 5.1m-2.9 2.1L2.2 6.4m12-.9l-2 2.1M5.1 13l-2.1 2"/></svg>
+        <span><b>Klik grafik untuk menyaring.</b> Klik batang, titik, kotak, atau angka status mana pun, dan semua grafik di halaman ini ikut berubah. Klik sekali lagi untuk membatalkan.</span>
+      </div>
       <div class="filters">
-        <div class="field"><label for="fPeriod">Periode</label><select id="fPeriod" onchange="renderAnalytics()"><option value="ALL">Semua periode</option></select></div>
-        <div class="field"><label for="fProduct">Produk</label><select id="fProduct" onchange="renderAnalytics()"><option value="ALL">Semua produk</option></select></div>
-        <div class="field"><label for="fUnit">Unit</label><select id="fUnit" onchange="renderAnalytics()"><option value="ALL">Semua unit</option></select></div>
-        <div class="field"><label for="fPriority">Prioritas</label><select id="fPriority" onchange="renderAnalytics()"><option value="ALL">Semua prioritas</option></select></div>
+        <div class="field"><label for="fPeriod">Periode</label><select id="fPeriod" data-af="period"><option value="ALL">Semua periode</option></select></div>
+        <div class="field"><label for="fProduct">Produk</label><select id="fProduct" data-af="product"><option value="ALL">Semua produk</option></select></div>
+        <div class="field"><label for="fUnit">Unit</label><select id="fUnit" data-af="unit"><option value="ALL">Semua unit</option></select></div>
+        <div class="field"><label for="fPriority">Prioritas</label><select id="fPriority" data-af="priority"><option value="ALL">Semua prioritas</option></select></div>
         <button class="btn" onclick="resetAnalyticsFilters()">Reset filter</button>
+      </div>
+      <div id="afBar" class="af-bar" hidden>
+        <span class="af-label">Sedang disaring:</span>
+        <div id="afChips" class="active-filters"></div>
+        <button id="afToList" class="btn btn-red af-go"></button>
       </div>
     </div>
 
     <div class="card kpis">
-      <div class="kpi"><div class="k"><span class="sw" style="background:var(--red)"></span>Open</div><div id="mOpen" class="v num">0</div><div id="mOpenPct" class="p num">0%</div></div>
-      <div class="kpi"><div class="k"><span class="sw" style="background:var(--blue)"></span>In progress</div><div id="mProg" class="v num">0</div><div id="mProgPct" class="p num">0%</div></div>
-      <div class="kpi"><div class="k"><span class="sw" style="background:var(--amber)"></span>Hold</div><div id="mHold" class="v num">0</div><div id="mHoldPct" class="p num">0%</div></div>
-      <div class="kpi"><div class="k"><span class="sw" style="background:var(--teal)"></span>Completed</div><div id="mComp" class="v num">0</div><div id="mCompPct" class="p num">0%</div></div>
-      <div class="kpi"><div class="k">Total temuan</div><div id="mTotal" class="v num">0</div><div class="p">sesuai filter</div></div>
+      <button class="kpi" data-s="Open"><div class="k"><span class="sw" style="background:var(--red)"></span>Open</div><div id="mOpen" class="v num">0</div><div id="mOpenPct" class="p num">0%</div></button>
+      <button class="kpi" data-s="In progress"><div class="k"><span class="sw" style="background:var(--blue)"></span>In progress</div><div id="mProg" class="v num">0</div><div id="mProgPct" class="p num">0%</div></button>
+      <button class="kpi" data-s="Hold"><div class="k"><span class="sw" style="background:var(--amber)"></span>Hold</div><div id="mHold" class="v num">0</div><div id="mHoldPct" class="p num">0%</div></button>
+      <button class="kpi" data-s="Completed"><div class="k"><span class="sw" style="background:var(--teal)"></span>Completed</div><div id="mComp" class="v num">0</div><div id="mCompPct" class="p num">0%</div></button>
+      <button class="kpi" data-s=""><div class="k">Total temuan</div><div id="mTotal" class="v num">0</div><div class="p">sesuai filter</div></button>
     </div>
 
     <div class="row row-trend">
@@ -899,7 +930,7 @@ let currentKind = "connecting";
 let currentView = "home";
 let groupBy = "unit";
 
-const LF_DEFAULT = { status: "ALL", unit: "ALL", priority: "ALL", product: "ALL", uic: "ALL", pic: "ALL", source: "ALL", sort: "aging", q: "", limit: 40 };
+const LF_DEFAULT = { ids: null, idsLabel: "", status: "ALL", unit: "ALL", priority: "ALL", product: "ALL", uic: "ALL", pic: "ALL", source: "ALL", sort: "aging", q: "", limit: 40 };
 let LF = { ...LF_DEFAULT };
 
 /* ---------- util ---------- */
@@ -1075,6 +1106,7 @@ function applyRowsToDashboard(rawRows, modeText, detailText, kind) {
   dataset = rawRows
     .filter(r => r && Object.values(r).some(v => String(v ?? "").trim() !== ""))
     .map(mapRow);
+  LF.ids = null; LF.idsLabel = "";
   sourceText = kind === "file" ? `file ${detailText}` : kind === "demo" ? "data contoh" : "Google Sheet";
   setSourceStatus(modeText, detailText, kind);
   $("navIssueCount").textContent = dataset.length;
@@ -1323,7 +1355,7 @@ function renderOverview(errorMsg) {
       type: "doughnut",
       data: { labels: groups.map(g => g[0]), datasets: [{ data: groups.map(g => g[1]), backgroundColor: groups.map(g => COLORS[g[0]]), borderWidth: 3, borderColor: "#fff", hoverOffset: 4 }] },
       options: { cutout: "70%", responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip },
-        onClick: (e, els) => { if (els.length) goList({ status: groups[els[0].index][0] }); } }
+        onClick: (e, els) => { if (els.length) { const st = groups[els[0].index][0]; setTimeout(() => goList({ status: st }), 0); } } }
     });
   }
   $("statusLegend").innerHTML = groups.map(([s, n]) => `
@@ -1473,7 +1505,7 @@ function syncListControls() {
 }
 function baseFiltered() {
   const q = LF.q.trim().toLowerCase();
-  return dataset.filter(d =>
+  return dataset.filter(d => (!LF.ids || LF.ids.has(d._k)) &&
     inList(d.units, LF.unit) && (LF.priority === "ALL" || d.priority === LF.priority) &&
     inList(d.products, LF.product) && inList(d.uics, LF.uic) && (LF.pic === "ALL" || d.pic === LF.pic) &&
     (LF.source === "ALL" || d.source === LF.source) && (!q || q.split(/\s+/).every(w => d._search.includes(w))));
@@ -1506,6 +1538,7 @@ function renderList() {
   const af = Object.keys(labels).filter(k => LF[k] !== "ALL").map(k =>
     `<button class="af" data-k="${k}">${labels[k]}: ${esc(k === "priority" ? priLabel(LF[k]) : LF[k])}${ICON.x}</button>`);
   if (q) af.push(`<button class="af" data-k="q">Cari: ${esc(q)}${ICON.x}</button>`);
+  if (LF.ids) af.unshift(`<button class="af" data-k="ids">Dari Analitik: ${esc(LF.idsLabel)}${ICON.x}</button>`);
   if (af.length > 1) af.push(`<button class="link-btn" data-k="all">Hapus semua filter</button>`);
   $("activeFilters").innerHTML = af.join("");
   const nf = Object.keys(labels).filter(k => LF[k] !== "ALL").length;
@@ -1513,7 +1546,9 @@ function renderList() {
   $("activeFilters").querySelectorAll("[data-k]").forEach(b => b.onclick = () => {
     const k = b.dataset.k;
     if (k === "all") { goList({ status: LF.status, sort: LF.sort }); return; }
-    if (k === "q") { LF.q = ""; $("globalSearch").value = ""; } else LF[k] = "ALL";
+    if (k === "q") { LF.q = ""; $("globalSearch").value = ""; }
+    else if (k === "ids") { LF.ids = null; LF.idsLabel = ""; }
+    else LF[k] = "ALL";
     syncListControls(); renderList();
   });
 
@@ -1605,10 +1640,47 @@ function renderGroups() {
 }
 
 /* ---------- analitik ---------- */
-function resetAnalyticsFilters() {
-  ["fPeriod", "fProduct", "fUnit", "fPriority"].forEach(id => $(id).value = "ALL");
+/* ---------- analitik (filter silang: klik grafik = saring semua) ---------- */
+const AGING_BUCKETS = [["0–7", a => a <= 7], ["8–14", a => a > 7 && a <= 14], ["15–30", a => a > 14 && a <= 30], [">30", a => a > 30]];
+const bucketOf = a => (AGING_BUCKETS.find(b => b[1](a)) || [""])[0];
+const EFFORTS = [["HIGH", "Tinggi"], ["MEDIUM", "Sedang"], ["LOW", "Rendah"], ["-", "Kosong"]];
+const effOf = d => { const e = d.effort.toUpperCase(); return EFFORTS.some(x => x[0] === e) ? e : "-"; };
+const TARGET_CATS = [["late", "Lewat target", "#E4002B"], ["soon", "Jatuh tempo 7 hari ke depan", "#D98E04"], ["later", "Lebih dari 7 hari lagi", "#0F8A7E"], ["none", "Belum ada target", "#C5CCD7"]];
+function targetCat(d) {
+  if (!isActive(d)) return "done";
+  if (d.overdue) return "late";
+  if (!d.targetDate) return "none";
+  return (d.targetDate - startOfToday()) / DAY <= 7 ? "soon" : "later";
+}
+const AF_DEFS = {
+  status:   { label: "Status",    test: (d, v) => d.status === v },
+  period:   { label: "Periode",   test: (d, v) => d.period === v, fmt: v => periodLabel(v) },
+  product:  { label: "Produk",    test: (d, v) => d.products.includes(v) },
+  unit:     { label: "Unit",      test: (d, v) => d.units.includes(v) },
+  uic:      { label: "UIC CCM",   test: (d, v) => d.uics.includes(v) },
+  source:   { label: "Sumber",    test: (d, v) => d.source === v },
+  priority: { label: "Prioritas", test: (d, v) => d.priority.toLowerCase() === v.toLowerCase(), fmt: v => priLabel(v) },
+  effort:   { label: "Effort",    test: (d, v) => effOf(d) === v, fmt: v => (EFFORTS.find(e => e[0] === v) || [0, v])[1] },
+  aging:    { label: "Umur",      test: (d, v) => isActive(d) && d.aging !== null && bucketOf(d.aging) === v, fmt: v => v + " hari" },
+  target:   { label: "Target",    test: (d, v) => targetCat(d) === v, fmt: v => (TARGET_CATS.find(t => t[0] === v) || [0, v])[1] },
+  topic:    { label: "Topik",     test: (d, v) => d.topic.trim().toLowerCase() === v.toLowerCase() },
+  pic:      { label: "PIC",       test: (d, v) => d.pic === v }
+};
+let AF = {};
+const afFmt = k => AF_DEFS[k].fmt ? AF_DEFS[k].fmt(AF[k]) : AF[k];
+// Data yang lolos semua filter, kecuali filter milik grafik itu sendiri,
+// supaya grafik yang diklik tetap menampilkan semua pilihannya dengan yang dipilih disorot.
+function afRows(...except) {
+  return dataset.filter(d => Object.entries(AF).every(([k, v]) => except.includes(k) || AF_DEFS[k].test(d, v)));
+}
+function toggleAF(k, v) {
+  if (AF[k] === v) delete AF[k]; else AF[k] = v;
   renderAnalytics();
 }
+function resetAnalyticsFilters() { AF = {}; renderAnalytics(); }
+const fade = c => c.length === 7 ? c + "40" : c;
+const colorFor = (key, label, base) => AF[key] !== undefined && AF[key] !== label ? fade(base) : base;
+
 function makeChart(key, canvasId, config) {
   if (!hasChart) return;
   if (chartMap[key]) chartMap[key].destroy();
@@ -1617,110 +1689,168 @@ function makeChart(key, canvasId, config) {
 const intAxis = { beginAtZero: true, ticks: { precision: 0 }, grid: { color: "rgba(18,26,47,0.06)" }, border: { display: false } };
 const catAxis = { grid: { display: false }, border: { color: "#E1E6EE" } };
 const tooltip = { backgroundColor: "#121A2F", padding: 10, cornerRadius: 8, titleFont: { weight: "600" } };
+const tipClick = { ...tooltip, footerColor: "#AEB6C3", footerFont: { size: 11, weight: "400" }, callbacks: { footer: () => "Klik untuk menyaring semua grafik" } };
+const clickable = (afKey, values) => ({
+  interaction: { mode: "index", intersect: false },
+  onClick: (e, els) => { if (els.length) { const v = values[els[0].index]; setTimeout(() => toggleAF(afKey, v), 0); } },
+  onHover: (e, els) => { e.native.target.style.cursor = els.length ? "pointer" : "default"; }
+});
+
+function syncAFControls() {
+  [["fPeriod", "period"], ["fProduct", "product"], ["fUnit", "unit"], ["fPriority", "priority"]].forEach(([id, k]) => {
+    const sel = $(id);
+    sel.value = AF[k] !== undefined && [...sel.options].some(o => o.value === AF[k]) ? AF[k] : "ALL";
+  });
+  const keys = Object.keys(AF);
+  $("afBar").hidden = !keys.length;
+  $("afChips").innerHTML = keys.map(k => `<button class="af" data-k="${k}">${AF_DEFS[k].label}: ${esc(afFmt(k))}${ICON.x}</button>`).join("")
+    + (keys.length > 1 ? `<button class="link-btn" data-k="__all">Hapus semua</button>` : "");
+  $("afChips").querySelectorAll("[data-k]").forEach(b => b.onclick = () => {
+    if (b.dataset.k === "__all") AF = {}; else delete AF[b.dataset.k];
+    renderAnalytics();
+  });
+  const n = afRows().length;
+  $("afToList").textContent = `Lihat ${n} temuan ini di daftar`;
+  $("afToList").onclick = () => goList({ ids: new Set(afRows().map(d => d._k)), idsLabel: keys.map(afFmt).join(", ") });
+}
 
 function renderAnalytics() {
-  const p = $("fPeriod").value, pr = $("fProduct").value, un = $("fUnit").value, pri = $("fPriority").value;
-  const rows = dataset.filter(d => (p === "ALL" || d.period === p) && inList(d.products, pr) && inList(d.units, un) && (pri === "ALL" || d.priority === pri));
-  const n = rows.length;
+  syncAFControls();
+  const rows = afRows();
+
+  // KPI status
+  const kRows = afRows("status");
+  const n = kRows.length;
   const pct = v => n ? Math.round((v / n) * 100) + "%" : "0%";
-  [["mOpen", "Open"], ["mProg", "In progress"], ["mHold", "Hold"], ["mComp", "Completed"]].forEach(([id, s]) => {
-    const v = rows.filter(r => r.status === s).length;
+  [["mOpen", "Open"], ["mProg", "In progress"], ["mHold", "Hold"], ["mComp", "Completed"]].forEach(([id, st]) => {
+    const v = kRows.filter(r => r.status === st).length;
     $(id).textContent = v; $(id + "Pct").textContent = pct(v) + " dari total";
   });
-  $("mTotal").textContent = n;
+  $("mTotal").textContent = rows.length;
+  document.querySelectorAll(".kpis .kpi").forEach(b => {
+    const st = b.dataset.s;
+    b.classList.toggle("sel", !!st && AF.status === st);
+    b.classList.toggle("dim", !!st && AF.status !== undefined && AF.status !== st);
+    b.onclick = () => { if (st) toggleAF("status", st); else { delete AF.status; renderAnalytics(); } };
+  });
 
-  const periods = [...new Set(rows.map(r => r.period))].sort((a, b) => (a === "Tanpa tanggal") - (b === "Tanpa tanggal") || a.localeCompare(b));
+  // Tren per periode
+  const tRows = afRows("period");
+  const periods = [...new Set(tRows.map(r => r.period))].sort((a, b) => (a === "Tanpa tanggal") - (b === "Tanpa tanggal") || a.localeCompare(b));
+  const big = periods.map(per => AF.period === per ? 8 : 4);
   makeChart("trend", "cTrend", {
     type: "line",
     data: { labels: periods.map(periodLabel), datasets: [
-      { label: "Temuan masuk", data: periods.map(per => rows.filter(r => r.period === per).length), borderColor: "#121A2F", backgroundColor: "#121A2F", borderWidth: 2, tension: .3, pointRadius: 4, pointHoverRadius: 6 },
-      { label: "Masih aktif", data: periods.map(per => rows.filter(r => r.period === per && isActive(r)).length), borderColor: "#E4002B", backgroundColor: "rgba(228,0,43,0.08)", fill: true, borderWidth: 2, tension: .3, pointRadius: 4, pointHoverRadius: 6, pointBackgroundColor: "#E4002B" }
+      { label: "Temuan masuk", data: periods.map(per => tRows.filter(r => r.period === per).length), borderColor: "#121A2F", backgroundColor: "#121A2F", borderWidth: 2, tension: .3,
+        pointRadius: big, pointHoverRadius: 8, pointBackgroundColor: periods.map(per => colorFor("period", per, "#121A2F")) },
+      { label: "Masih aktif", data: periods.map(per => tRows.filter(r => r.period === per && isActive(r)).length), borderColor: "#E4002B", backgroundColor: "rgba(228,0,43,0.08)", fill: true, borderWidth: 2, tension: .3,
+        pointRadius: big, pointHoverRadius: 8, pointBackgroundColor: periods.map(per => colorFor("period", per, "#E4002B")) }
     ] },
-    options: { responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
-      plugins: { legend: { position: "bottom", align: "start", labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true, pointStyle: "circle", padding: 16 } }, tooltip },
+    options: { responsive: true, maintainAspectRatio: false, ...clickable("period", periods),
+      plugins: { legend: { position: "bottom", align: "start", labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true, pointStyle: "circle", padding: 16 } }, tooltip: tipClick },
       scales: { y: intAxis, x: catAxis } }
   });
 
-  const active = rows.filter(isActive);
-  const buckets = [["0–7", a => a <= 7], ["8–14", a => a > 7 && a <= 14], ["15–30", a => a > 14 && a <= 30], [">30", a => a > 30]];
+  // Umur temuan aktif
+  const aRows = afRows("aging").filter(isActive);
+  const bLabels = AGING_BUCKETS.map(b => b[0]);
+  const bColors = ["#C5CCD7", "#9AA4B5", "#5B6577", "#E4002B"];
   makeChart("aging", "cAging", {
     type: "bar",
-    data: { labels: buckets.map(b => b[0]), datasets: [{ data: buckets.map(b => active.filter(r => r.aging !== null && b[1](r.aging)).length), backgroundColor: ["#C5CCD7", "#9AA4B5", "#5B6577", "#E4002B"], borderRadius: 6, maxBarThickness: 38 }] },
-    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip }, scales: { y: intAxis, x: catAxis } }
+    data: { labels: bLabels, datasets: [{ data: AGING_BUCKETS.map(b => aRows.filter(r => r.aging !== null && b[1](r.aging)).length),
+      backgroundColor: bLabels.map((l, i) => colorFor("aging", l, bColors[i])), borderRadius: 6, maxBarThickness: 38 }] },
+    options: { responsive: true, maintainAspectRatio: false, ...clickable("aging", bLabels), plugins: { legend: { display: false }, tooltip: tipClick }, scales: { y: intAxis, x: catAxis } }
   });
 
-  const pKeys = ["Critical", "High", "Normal", "Low", "Not set"].filter(k => k !== "Not set" || rows.some(r => r.priority === "Not set"));
+  // Prioritas
+  const pRows = afRows("priority");
+  const pKeys = ["Critical", "High", "Normal", "Low", "Not set"].filter(k => k !== "Not set" || pRows.some(r => r.priority === "Not set"));
+  const pCol = k => AF.priority !== undefined && AF.priority.toLowerCase() !== k.toLowerCase() ? fade(priColor(k)) : priColor(k);
   makeChart("priority", "cPriority", {
     type: "bar",
-    data: { labels: pKeys.map(k => k === "Not set" ? "Kosong" : k), datasets: [{ data: pKeys.map(k => rows.filter(r => r.priority.toLowerCase() === k.toLowerCase()).length), backgroundColor: pKeys.map(priColor), borderRadius: 6, maxBarThickness: 38 }] },
-    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip }, scales: { y: intAxis, x: { ...catAxis, ticks: { maxRotation: 0, autoSkip: false, font: { size: 11 } } } } }
+    data: { labels: pKeys.map(k => k === "Not set" ? "Kosong" : k), datasets: [{ data: pKeys.map(k => pRows.filter(r => r.priority.toLowerCase() === k.toLowerCase()).length),
+      backgroundColor: pKeys.map(pCol), borderRadius: 6, maxBarThickness: 38 }] },
+    options: { responsive: true, maintainAspectRatio: false, ...clickable("priority", pKeys), plugins: { legend: { display: false }, tooltip: tipClick },
+      scales: { y: intAxis, x: { ...catAxis, ticks: { maxRotation: 0, autoSkip: false, font: { size: 11 } } } } }
   });
 
-  function top5Bar(key, canvasId, getter) {
+  // Top 5
+  function top5Bar(key, canvasId, afKey, getter) {
     const counts = {};
-    rows.forEach(r => [].concat(getter(r)).forEach(k => { counts[k] = (counts[k] || 0) + 1; }));
-    const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    afRows(afKey).forEach(r => [].concat(getter(r)).forEach(k => { counts[k] = (counts[k] || 0) + 1; }));
+    let top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    if (AF[afKey] !== undefined && !top.some(t => t[0] === AF[afKey]) && counts[AF[afKey]]) top = top.slice(0, 4).concat([[AF[afKey], counts[AF[afKey]]]]);
+    const labels = top.map(x => x[0]);
+    const has = AF[afKey] !== undefined;
     makeChart(key, canvasId, {
       type: "bar",
-      data: { labels: top.map(x => x[0]), datasets: [{ data: top.map(x => x[1]), backgroundColor: top.map((x, i) => i === 0 ? "#E4002B" : "#9AA4B5"), borderRadius: 4, barThickness: 14 }] },
-      options: { indexAxis: "y", responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip },
+      data: { labels, datasets: [{ data: top.map(x => x[1]),
+        backgroundColor: labels.map((l, i) => has ? (AF[afKey] === l ? "#E4002B" : "#D5DAE3") : (i === 0 ? "#E4002B" : "#9AA4B5")), borderRadius: 4, barThickness: 16 }] },
+      options: { indexAxis: "y", responsive: true, maintainAspectRatio: false, ...clickable(afKey, labels), plugins: { legend: { display: false }, tooltip: tipClick },
         scales: { x: intAxis, y: { grid: { display: false }, border: { display: false }, ticks: { color: "#3A4560" } } } }
     });
   }
-  top5Bar("p5", "cTopProduct", r => r.products);
-  top5Bar("u5", "cTopUic", r => r.uics);
-  top5Bar("n5", "cTopUnit", r => r.units);
-  top5Bar("s5", "cTopSource", r => r.source);
+  top5Bar("p5", "cTopProduct", "product", r => r.products);
+  top5Bar("u5", "cTopUic", "uic", r => r.uics);
+  top5Bar("n5", "cTopUnit", "unit", r => r.units);
+  top5Bar("s5", "cTopSource", "source", r => r.source);
+
   renderFollowup(rows);
 }
 
 function renderFollowup(rows) {
-  const today = startOfToday();
-  const act = rows.filter(isActive);
-  const dueIn = d => (d.targetDate - today) / DAY;
-  const tg = [
-    ["Lewat target", act.filter(d => d.overdue).length, "#E4002B"],
-    ["Jatuh tempo 7 hari ke depan", act.filter(d => d.targetDate && !d.overdue && dueIn(d) <= 7).length, "#D98E04"],
-    ["Lebih dari 7 hari lagi", act.filter(d => d.targetDate && dueIn(d) > 7).length, "#0F8A7E"],
-    ["Belum ada target", act.filter(d => !d.targetDate).length, "#C5CCD7"]
-  ];
-  $("targetNote").textContent = `${act.length} temuan aktif`;
-  $("targetStack").innerHTML = act.length ? tg.filter(t => t[1]).map(t => `<i style="flex:${t[1]};background:${t[2]}" title="${t[0]}: ${t[1]}"></i>`).join("") : "";
-  $("targetList").innerHTML = tg.map(t => `<div><span class="sw" style="background:${t[2]}"></span>${t[0]}<b>${t[1]}</b></div>`).join("");
+  // Target closing
+  const tAct = afRows("target").filter(isActive);
+  const tg = TARGET_CATS.map(([k, label, col]) => [k, label, col, tAct.filter(d => targetCat(d) === k).length]);
+  $("targetNote").textContent = `${tAct.length} temuan aktif`;
+  $("targetStack").innerHTML = tAct.length ? tg.filter(t => t[3]).map(t => `<i style="flex:${t[3]};background:${colorFor("target", t[0], t[2])}" title="${t[1]}: ${t[3]}"></i>`).join("") : "";
+  $("targetList").classList.toggle("has-sel", AF.target !== undefined);
+  $("targetList").innerHTML = tg.map(t => `<button data-v="${t[0]}" class="${AF.target === t[0] ? "sel" : ""}"><span class="sw" style="background:${t[2]}"></span>${t[1]}<b>${t[3]}</b></button>`).join("");
+  $("targetList").querySelectorAll("[data-v]").forEach(b => b.onclick = () => toggleAF("target", b.dataset.v));
 
+  // Prioritas x effort
+  const mAct = afRows("priority", "effort").filter(isActive);
   const P = [["Critical", "Critical"], ["High", "High"], ["Normal", "Normal"], ["Low", "Low"], ["Not set", "Kosong"]];
-  const E = [["HIGH", "Tinggi"], ["MEDIUM", "Sedang"], ["LOW", "Rendah"], ["-", "Kosong"]];
-  const effOf = d => { const e = d.effort.toUpperCase(); return E.some(x => x[0] === e) ? e : "-"; };
   const cnt = {};
-  act.forEach(d => { const k = d.priority.toLowerCase() + "|" + effOf(d); cnt[k] = (cnt[k] || 0) + 1; });
+  mAct.forEach(d => { const k = d.priority.toLowerCase() + "|" + effOf(d); cnt[k] = (cnt[k] || 0) + 1; });
   const maxC = Math.max(1, ...Object.values(cnt));
   let qw = 0;
   const cellHtml = (p, e) => {
     const c = cnt[p.toLowerCase() + "|" + e] || 0;
     const isQw = (p === "Critical" || p === "High") && e === "LOW";
     if (isQw) qw += c;
-    if (!c) return `<td class="${isQw ? "qw" : ""}" style="background:var(--line-2);color:#AEB6C3">0</td>`;
+    const sel = AF.priority !== undefined && AF.effort !== undefined && AF.priority.toLowerCase() === p.toLowerCase() && AF.effort === e;
+    const attrs = `class="${isQw ? "qw " : ""}${sel ? "sel" : ""}" data-p="${p}" data-e="${e}" title="Klik untuk menyaring"`;
+    if (!c) return `<td ${attrs} style="background:var(--line-2);color:#AEB6C3">0</td>`;
     const a = 0.14 + 0.76 * (c / maxC);
-    return `<td class="${isQw ? "qw" : ""}" style="background:rgba(18,26,47,${a.toFixed(2)});color:${a > 0.45 ? "#fff" : "var(--ink)"}">${c}</td>`;
+    return `<td ${attrs} style="background:rgba(18,26,47,${a.toFixed(2)});color:${a > 0.45 ? "#fff" : "var(--ink)"}">${c}</td>`;
   };
-  $("matrixBox").innerHTML = act.length ? `
+  $("matrixBox").innerHTML = mAct.length ? `
     <table class="matrix num">
-      <thead><tr><th></th>${E.map(e => `<th>${e[1]}</th>`).join("")}</tr></thead>
-      <tbody>${P.filter(p => p[0] !== "Not set" || act.some(d => d.priority === "Not set")).map(p => `<tr><th class="rh">${p[1]}</th>${E.map(e => cellHtml(p[0], e[0])).join("")}</tr>`).join("")}</tbody>
+      <thead><tr><th></th>${EFFORTS.map(e => `<th>${e[1]}</th>`).join("")}</tr></thead>
+      <tbody>${P.filter(p => p[0] !== "Not set" || mAct.some(d => d.priority === "Not set")).map(p => `<tr><th class="rh">${p[1]}</th>${EFFORTS.map(e => cellHtml(p[0], e[0])).join("")}</tr>`).join("")}</tbody>
     </table>
     <p class="matrix-note"><i></i>Quick win, prioritas tinggi dengan effort rendah: <b class="num">${qw} temuan</b></p>` : `<p class="empty">Tidak ada temuan aktif.</p>`;
+  $("matrixBox").querySelectorAll("td[data-p]").forEach(td => td.onclick = () => {
+    const p = td.dataset.p, e = td.dataset.e;
+    if (AF.priority === p && AF.effort === e) { delete AF.priority; delete AF.effort; } else { AF.priority = p; AF.effort = e; }
+    renderAnalytics();
+  });
 
+  // Topik berulang
   const tmap = {};
-  rows.forEach(d => {
+  afRows("topic").forEach(d => {
     if (!d.topic || d.topic === "-") return;
     const k = d.topic.trim().toLowerCase(), nm = d.topic.trim();
-    const t = tmap[k] = tmap[k] || { name: nm.charAt(0).toUpperCase() + nm.slice(1), n: 0, act: 0 };
+    const t = tmap[k] = tmap[k] || { key: nm, name: nm.charAt(0).toUpperCase() + nm.slice(1), n: 0, act: 0 };
     t.n++; if (isActive(d)) t.act++;
   });
-  const reps = Object.values(tmap).filter(t => t.n >= 2).sort((a, b) => b.n - a.n || b.act - a.act).slice(0, 7);
+  const isSelTopic = t => AF.topic !== undefined && AF.topic.toLowerCase() === t.key.toLowerCase();
+  const reps = Object.values(tmap).filter(t => t.n >= 2 || isSelTopic(t)).sort((a, b) => b.n - a.n || b.act - a.act).slice(0, 7);
   const maxT = Math.max(1, ...reps.map(t => t.n));
+  $("topicBox").classList.toggle("has-sel", AF.topic !== undefined);
   $("topicBox").innerHTML = reps.length ? reps.map(t => `
-    <button class="bar-row" data-q="${esc(t.name)}">
+    <button class="bar-row ${isSelTopic(t) ? "sel" : ""}" data-v="${esc(t.key)}">
       <span class="lbl" title="${esc(t.name)}">${esc(t.name)}</span>
       <div class="bar" style="width:${(t.n / maxT) * 100}%">
         ${t.act ? `<i style="flex:${t.act};background:#121A2F" title="Masih aktif: ${t.act}"></i>` : ""}
@@ -1729,20 +1859,24 @@ function renderFollowup(rows) {
       <span class="n num">${t.n}</span>
     </button>`).join("") + `<div class="mini-legend"><span class="key"><span class="sw" style="background:#121A2F"></span>Masih aktif</span><span class="key"><span class="sw" style="background:#9FD5CC"></span>Selesai</span></div>`
     : `<p class="empty">Belum ada topik yang muncul lebih dari sekali.</p>`;
-  $("topicBox").querySelectorAll("[data-q]").forEach(b => b.onclick = () => goList({ q: b.dataset.q }));
+  $("topicBox").querySelectorAll("[data-v]").forEach(b => b.onclick = () => toggleAF("topic", b.dataset.v));
 
+  // Beban per PIC
   const pmap = {};
-  act.forEach(d => { pmap[d.pic] = (pmap[d.pic] || 0) + 1; });
-  const pics = Object.entries(pmap).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  afRows("pic").filter(isActive).forEach(d => { pmap[d.pic] = (pmap[d.pic] || 0) + 1; });
+  let pics = Object.entries(pmap).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  if (AF.pic && !pics.some(x => x[0] === AF.pic) && pmap[AF.pic]) pics = pics.slice(0, 7).concat([[AF.pic, pmap[AF.pic]]]);
   const maxP = Math.max(1, ...pics.map(x => x[1]));
-  $("picBox").innerHTML = pics.length ? pics.map(([name, n]) => `
-    <button class="bar-row" data-pic="${esc(name)}">
+  $("picBox").classList.toggle("has-sel", AF.pic !== undefined);
+  $("picBox").innerHTML = pics.length ? pics.map(([name, c]) => `
+    <button class="bar-row ${AF.pic === name ? "sel" : ""}" data-v="${esc(name)}">
       <span class="lbl" title="${esc(name)}">${esc(name)}</span>
-      <div class="bar" style="width:${(n / maxP) * 100}%"><i style="flex:1;background:${name === NOPIC ? "#D98E04" : "#121A2F"}"></i></div>
-      <span class="n num">${n}</span>
+      <div class="bar" style="width:${(c / maxP) * 100}%"><i style="flex:1;background:${name === NOPIC ? "#D98E04" : "#121A2F"}"></i></div>
+      <span class="n num">${c}</span>
     </button>`).join("") : `<p class="empty">Tidak ada temuan aktif.</p>`;
-  $("picBox").querySelectorAll("[data-pic]").forEach(b => b.onclick = () => goList({ status: "ACTIVE", pic: b.dataset.pic }));
+  $("picBox").querySelectorAll("[data-v]").forEach(b => b.onclick = () => toggleAF("pic", b.dataset.v));
 
+  // Kelengkapan data
   const fields = [
     ["Ack Date", d => !!d.ackDate], ["Prioritas", d => d.priority !== "Not set"], ["Unit", d => d.units[0] !== "Unassigned"],
     ["UIC CCM", d => d.uics[0] !== EMPTY], ["Assigned to", d => d.assignedTo !== "-"], ["RCA", d => d.rca !== "-"],
@@ -1755,6 +1889,7 @@ function renderFollowup(rows) {
     return `<div class="bar-row"><span class="lbl">${label}</span><div class="bar"><i style="width:${pct}%;flex:none;background:${col}"></i></div><span class="n num" style="color:${col}">${pct}%</span></div>`;
   }).join("") : `<p class="empty">Belum ada data.</p>`;
 
+  // Waktu penyelesaian
   const doneAll = rows.filter(d => d.status === "Completed");
   const days = doneAll.filter(d => d.ackDate && d.doneDate).map(d => Math.max(0, Math.round((d.doneDate - d.ackDate) / DAY))).sort((a, b) => a - b);
   if (!days.length) {
@@ -1838,6 +1973,11 @@ function saveScriptEndpoint() {
 }
 
 /* ---------- event ---------- */
+document.querySelectorAll("select[data-af]").forEach(sel => sel.addEventListener("change", e => {
+  const k = sel.dataset.af;
+  if (e.target.value === "ALL") delete AF[k]; else AF[k] = e.target.value;
+  renderAnalytics();
+}));
 Object.entries(LIST_SEL).forEach(([k, id]) => $(id).addEventListener("change", e => { LF[k] = e.target.value; LF.limit = 40; renderList(); }));
 let searchTimer = null;
 $("globalSearch").addEventListener("input", e => {
