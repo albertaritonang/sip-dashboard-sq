@@ -16,7 +16,7 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Poppins:wght@500;600;700&family=Kaushan+Script&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&family=Kaushan+Script&display=swap" rel="stylesheet" />
 <style>
 :root{
   --bg:#F3F5F9; --surface:#FFFFFF; --ink:#121A2F; --ink-2:#3A4560; --muted:#6B7488;
@@ -904,9 +904,13 @@ button.bar-row.sel{background:var(--red-soft);box-shadow:inset 0 0 0 1.5px var(-
         <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path stroke-linecap="round" stroke-linejoin="round" d="M8 21h8M12 17v4M7 13l3-3 2 2 4-4"/></svg>
         <span>Unduh PPT</span>
       </button>
+      <button class="btn" onclick="downloadPDF(this)" title="Unduh ringkasan dalam format PDF">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8l-5-5zM14 3v5h5M12 12v6m0 0l-3-3m3 3l3-3"/></svg>
+        <span>Unduh PDF</span>
+      </button>
       <button class="btn" onclick="window.print()">
         <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4"/></svg>
-        Cetak / simpan PDF
+        Cetak halaman
       </button>
       </div>
     </div>
@@ -1077,7 +1081,7 @@ button.bar-row.sel{background:var(--red-soft);box-shadow:inset 0 0 0 1.5px var(-
       <div id="afBar" class="af-bar" hidden>
         <span class="af-label">Sedang disaring:</span>
         <div id="afChips" class="active-filters"></div>
-        <button class="btn af-go" onclick="downloadPPT(this, true)" title="Unduh PPT sesuai filter yang aktif"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path stroke-linecap="round" stroke-linejoin="round" d="M8 21h8M12 17v4M7 13l3-3 2 2 4-4"/></svg><span>Unduh PPT</span></button>
+        <button class="btn af-go" onclick="downloadPPT(this, true)" title="Unduh PPT sesuai filter yang aktif"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path stroke-linecap="round" stroke-linejoin="round" d="M8 21h8M12 17v4M7 13l3-3 2 2 4-4"/></svg><span>Unduh PPT</span></button><button class="btn af-go" onclick="downloadPDF(this, true)" title="Unduh PDF sesuai filter yang aktif"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8l-5-5zM14 3v5h5M12 12v6m0 0l-3-3m3 3l3-3"/></svg><span>Unduh PDF</span></button>
         <button id="afToList" class="btn btn-red af-go"></button>
       </div>
     </div>
@@ -2773,23 +2777,6 @@ function loadScriptOnce(src) {
     document.head.appendChild(s);
   });
 }
-async function downloadPPT(btn, useFilter) {
-  if (!dataset.length) { showToast("Belum ada data untuk dibuat PPT.", "err"); return; }
-  const label = btn && btn.querySelector("span");
-  const old = label ? label.textContent : "";
-  if (btn) { btn.disabled = true; if (label) label.textContent = "Menyiapkan PPT…"; }
-  try {
-    if (!window.PptxGenJS) await loadScriptOnce(PPT_LIB);
-    const name = await buildPPTRobot(!!useFilter);
-    showToast(`PPT diunduh: ${name}`);
-  } catch (err) {
-    console.error(err);
-    showToast(err.message === "load" ? "Pembuat PPT gagal dimuat. Cek koneksi internet lalu coba lagi." : "PPT gagal dibuat. Coba lagi.", "err");
-  } finally {
-    if (btn) { btn.disabled = false; if (label) label.textContent = old; }
-  }
-}
-
 function savePptx(pptx, fileName) {
   // Tulis ulang ZIP tanpa entri folder supaya aman dibuka dari OneDrive / SharePoint
   return pptx.write({ outputType: "arraybuffer", compression: true }).then(async ab => {
@@ -2805,14 +2792,192 @@ function savePptx(pptx, fileName) {
     return fileName;
   });
 }
-/* ---------- PPT desain "Robot narator" ---------- */
-function buildPPTRobot(useFilter) {
-  const C = { RED: "E4002B", DEEP: "8A0019", PINK: "FFF5F6", TINT: "FDE8EC", DARK: "111827", GRAY: "4B5563", MUTED: "8A93A3", LINE: "ECEEF2", CARD: "F7F8FA", WHITE: "FFFFFF",
-    OPEN: "E4002B", PROG: "2F5BEA", HOLD: "D98E04", DONE: "0F8A7E", SAFE: "0F8A7E", WARN: "D98E04" };
-  const F = "Poppins";
-  const A = PPT_ASSETS;
+/* ---------- Laporan "Robot narator": satu tata letak, dua keluaran (PPT dan PDF) ---------- */
+const RC = { RED: "E4002B", DEEP: "8A0019", PINK: "FFF5F6", TINT: "FDE8EC", DARK: "111827", GRAY: "4B5563", MUTED: "8A93A3", LINE: "ECEEF2", CARD: "F7F8FA", WHITE: "FFFFFF",
+  OPEN: "E4002B", PROG: "2F5BEA", HOLD: "D98E04", DONE: "0F8A7E", SAFE: "0F8A7E", WARN: "D98E04" };
+const RF = "Poppins";
+const PDF_LIBS = ["https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js", "https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"];
 
-  // ---------- data ----------
+async function downloadReport(btn, useFilter, fmt) {
+  if (!dataset.length) { showToast("Belum ada data untuk dibuat laporan.", "err"); return; }
+  const label = btn && btn.querySelector("span");
+  const old = label ? label.textContent : "";
+  if (btn) { btn.disabled = true; if (label) label.textContent = fmt === "pdf" ? "Menyiapkan PDF…" : "Menyiapkan PPT…"; }
+  try {
+    if (fmt === "pdf") { for (const src of PDF_LIBS) await loadScriptOnce(src); }
+    else if (!window.PptxGenJS) await loadScriptOnce(PPT_LIB);
+    const name = await drawRobotDeck(fmt === "pdf" ? htmlDeck() : pptxDeck(), !!useFilter);
+    showToast(`${fmt === "pdf" ? "PDF" : "PPT"} diunduh: ${name}`);
+  } catch (err) {
+    console.error(err);
+    showToast(err.message === "load" ? "Pembuat laporan gagal dimuat. Cek koneksi internet lalu coba lagi." : "Laporan gagal dibuat. Coba lagi.", "err");
+  } finally {
+    if (btn) { btn.disabled = false; if (label) label.textContent = old; }
+  }
+}
+const downloadPPT = (btn, useFilter) => downloadReport(btn, useFilter, "pptx");
+const downloadPDF = (btn, useFilter) => downloadReport(btn, useFilter, "pdf");
+
+/* --- keluaran PowerPoint --- */
+function pptxDeck() {
+  const pptx = new PptxGenJS();
+  pptx.layout = "LAYOUT_WIDE"; // 13,333 x 7,5 inci
+  pptx.company = "Telkomsel";
+  pptx.theme = { headFontFace: RF, bodyFontFace: RF };
+  pptx.defineSlideMaster({
+    title: "ROBOT_CONTENT", background: { color: RC.WHITE },
+    objects: [
+      { rect: { x: 0, y: 0, w: 13.333, h: 0.09, fill: { color: RC.RED } } },
+      { image: { x: 11.55, y: 0.36, w: 1.3, h: 0.355, data: PPT_ASSETS.logo } },
+      { text: { text: "SIP Monitor · CCSQM Telkomsel", options: { x: 0.6, y: 7.08, w: 6, h: 0.25, fontFace: RF, fontSize: 9, color: RC.MUTED, margin: 0, valign: "middle" } } }
+    ],
+    slideNumber: { x: 12.3, y: 7.08, w: 0.55, h: 0.25, fontFace: RF, fontSize: 9, color: RC.MUTED, align: "right", valign: "middle", margin: 0 }
+  });
+  pptx.defineSlideMaster({ title: "ROBOT_PINK", background: { color: RC.PINK }, objects: [] });
+  const SH = { rect: "rect", round: "roundRect", ellipse: "ellipse" };
+  const chartBase = {
+    catAxisLabelFontFace: RF, catAxisLabelFontSize: 11, catAxisLabelColor: RC.GRAY,
+    valAxisLabelFontFace: RF, valAxisLabelFontSize: 10, valAxisLabelColor: RC.MUTED,
+    valGridLine: { color: RC.LINE, size: 0.75 }, catGridLine: { style: "none" },
+    valAxisLineShow: false, catAxisLineShow: false,
+    showLegend: true, legendPos: "b", legendFontFace: RF, legendFontSize: 12, legendColor: RC.GRAY,
+    showValue: true, dataLabelFontFace: RF, dataLabelFontSize: 10, dataLabelFormatCode: "#,##0;;;", barGapWidthPct: 55
+  };
+  return {
+    meta(author, title) { pptx.author = author; pptx.title = title; },
+    slide(kind) { return pptx.addSlide({ masterName: kind === "pink" ? "ROBOT_PINK" : "ROBOT_CONTENT" }); },
+    text(s, t, o) { s.addText(t, Object.assign({ fontFace: RF, color: RC.DARK, margin: 0, valign: "top" }, o)); },
+    shape(s, type, o) {
+      const opt = { x: o.x, y: o.y, w: o.w, h: o.h, fill: { color: o.fill }, line: { type: "none" } };
+      if (type === "round") opt.rectRadius = o.r ?? 0.16;
+      s.addShape(pptx.ShapeType[SH[type]], opt);
+    },
+    image(s, data, o) { s.addImage(Object.assign({ data }, o)); },
+    // tanpa rectRadius: bentuk callout punya pengaturan sendiri, "adj" membuat PowerPoint menganggap file rusak
+    bubble(s, msg, o) {
+      s.addText(msg, { shape: pptx.ShapeType.wedgeRoundRectCallout, x: o.x, y: o.y, w: o.w, h: o.h, fill: { color: RC.TINT }, line: { type: "none" },
+        fontFace: RF, fontSize: 14, color: RC.DEEP, valign: "middle", align: "left", margin: [10, 12, 10, 12], lineSpacingMultiple: 1.1 });
+    },
+    table(s, o) {
+      const lc = o.leftCols || [];
+      const out = [o.header.map((t, i) => ({ text: t, options: { bold: true, color: RC.GRAY, fill: { color: RC.CARD }, align: i === 0 || lc.includes(i) ? "left" : "center" } }))];
+      o.body.forEach(r => out.push(r.map((v, ci) => ({ text: String(v), options: { color: o.colorCol === ci ? o.colorOf(String(v)) : RC.DARK, bold: ci === 0 || ci === o.colorCol, align: ci === 0 || lc.includes(ci) ? "left" : "center" } }))));
+      s.addTable(out, { x: o.x, y: o.y, w: o.widths.reduce((a, b) => a + b, 0), colW: o.widths, rowH: o.rowH, fontFace: RF, fontSize: o.size, valign: "middle", margin: [0.04, 0.1, 0.04, 0.1],
+        border: [{ type: "none" }, { type: "none" }, { type: "solid", pt: 0.75, color: RC.LINE }, { type: "none" }], autoPage: false });
+    },
+    stacked(s, o) {
+      s.addChart(pptx.ChartType.bar, o.series.map(x => ({ name: x.name, labels: o.labels, values: x.values })),
+        Object.assign({}, chartBase, { x: o.x, y: o.y, w: o.w, h: o.h, barDir: "col", barGrouping: "stacked", chartColors: o.series.map(x => x.color), dataLabelColor: RC.WHITE }));
+    },
+    hbar(s, o) {
+      const lab = o.labels.slice().reverse(), val = o.values.slice().reverse();
+      s.addChart(pptx.ChartType.bar, [{ name: "Temuan", labels: lab, values: val }], Object.assign({}, chartBase, {
+        x: o.x, y: o.y, w: o.w, h: o.h, barDir: "bar", chartColors: [o.color], showLegend: false, dataLabelColor: RC.DARK, dataLabelPosition: "outEnd", valAxisHidden: true, valGridLine: { style: "none" } }));
+    },
+    save(name) { return savePptx(pptx, name + ".pptx"); }
+  };
+}
+
+/* --- keluaran PDF: slide digambar sebagai HTML 1280x720 lalu dipotret ke PDF --- */
+function htmlDeck() {
+  const PX = 96, pt = v => v * 96 / 72;
+  const root = document.createElement("div");
+  root.style.cssText = "position:fixed;left:-30000px;top:0;";
+  const slides = [];
+  let meta = { author: "", title: "" };
+  const box = o => `position:absolute;left:${o.x * PX}px;top:${o.y * PX}px;width:${o.w * PX}px;height:${o.h * PX}px;`;
+  const add = (s, html) => s.insertAdjacentHTML("beforeend", html);
+  const txt = t => esc(t).replace(/\n/g, "<br>");
+  const api = {
+    meta(author, title) { meta = { author, title }; },
+    slide(kind) {
+      const el = document.createElement("div");
+      el.style.cssText = `position:relative;width:1280px;height:720px;overflow:hidden;background:#${kind === "pink" ? RC.PINK : RC.WHITE};font-family:Poppins,sans-serif;color:#${RC.DARK};`;
+      root.appendChild(el); slides.push(el);
+      if (kind !== "pink") {
+        add(el, `<div style="${box({ x: 0, y: 0, w: 13.333, h: 0.09 })}background:#${RC.RED}"></div>`);
+        add(el, `<img src="${PPT_ASSETS.logo}" style="${box({ x: 11.55, y: 0.36, w: 1.3, h: 0.355 })}">`);
+        api.text(el, "SIP Monitor · CCSQM Telkomsel", { x: 0.6, y: 7.08, w: 6, h: 0.25, fontSize: 9, color: RC.MUTED, valign: "middle" });
+        api.text(el, String(slides.length), { x: 12.3, y: 7.08, w: 0.55, h: 0.25, fontSize: 9, color: RC.MUTED, valign: "middle", align: "right" });
+      }
+      return el;
+    },
+    text(s, t, o) {
+      const jv = { top: "flex-start", middle: "center", bottom: "flex-end" }[o.valign || "top"];
+      add(s, `<div style="${box(o)}display:flex;flex-direction:column;justify-content:${jv};"><div style="font-size:${pt(o.fontSize || 18)}px;font-weight:${o.bold ? 700 : 400};color:#${o.color || RC.DARK};text-align:${o.align || "left"};line-height:${(1.25 * (o.lineSpacingMultiple || 1)).toFixed(3)};">${txt(t)}</div></div>`);
+    },
+    shape(s, type, o) {
+      const rad = type === "ellipse" ? "50%" : type === "round" ? `${Math.min(o.w, o.h) * (o.r ?? 0.16) * PX}px` : "0";
+      add(s, `<div style="${box(o)}background:#${o.fill};border-radius:${rad}"></div>`);
+    },
+    image(s, data, o) { add(s, `<img src="${data}" style="${box(o)}object-fit:contain">`); },
+    bubble(s, msg, o) {
+      const w = o.w * PX, h = o.h * PX;
+      add(s, `<div style="${box(o)}">
+        <svg width="${w}" height="${h * 1.15}" style="position:absolute;left:0;top:0;overflow:visible"><path d="M${w * 0.2} ${h - 2} L${w * 0.29} ${h * 1.125} L${w * 0.4} ${h - 2} Z" fill="#${RC.TINT}"/></svg>
+        <div style="position:absolute;inset:0;background:#${RC.TINT};border-radius:${Math.min(w, h) * 0.1667}px;display:flex;align-items:center;padding:${pt(10)}px ${pt(12)}px;box-sizing:border-box;">
+          <div style="font-size:${pt(14)}px;color:#${RC.DEEP};line-height:1.375">${txt(msg)}</div></div></div>`);
+    },
+    table(s, o) {
+      const lc = o.leftCols || [], al = i => i === 0 || lc.includes(i) ? "left" : "center";
+      const cell = (v, i, head) => `<td style="width:${o.widths[i] * PX}px;height:${o.rowH * PX}px;padding:0 ${0.1 * PX}px;text-align:${al(i)};vertical-align:middle;border-bottom:1px solid #${RC.LINE};${head ? `background:#${RC.CARD};color:#${RC.GRAY};font-weight:700;` : `color:#${o.colorCol === i ? o.colorOf(String(v)) : RC.DARK};font-weight:${i === 0 || i === o.colorCol ? 700 : 400};`}">${txt(v)}</td>`;
+      add(s, `<table style="position:absolute;left:${o.x * PX}px;top:${o.y * PX}px;border-collapse:collapse;table-layout:fixed;font-size:${pt(o.size)}px;line-height:1.25">
+        <tr>${o.header.map((v, i) => cell(v, i, true)).join("")}</tr>${o.body.map(r => `<tr>${r.map((v, i) => cell(v, i, false)).join("")}</tr>`).join("")}</table>`);
+    },
+    stacked(s, o) {
+      const W = o.w * PX, H = o.h * PX, axisW = 34, legendH = 34, catH = 26, plotH = H - legendH - catH - 8, plotW = W - axisW - 8;
+      const totals = o.labels.map((_, i) => o.series.reduce((a, x) => a + x.values[i], 0));
+      const step = Math.max(1, Math.ceil(Math.max(1, ...totals) / 5)), max = step * Math.ceil(Math.max(1, ...totals) / step);
+      const slot = plotW / o.labels.length, bw = slot / 1.55;
+      let g = "";
+      for (let v = 0; v <= max; v += step) {
+        const y = plotH - v / max * plotH + 4;
+        g += `<div style="position:absolute;left:${axisW}px;right:0;top:${y}px;border-top:1px solid #${RC.LINE}"></div><div style="position:absolute;left:0;width:${axisW - 8}px;top:${y - 8}px;text-align:right;font-size:${pt(10)}px;color:#${RC.MUTED}">${v}</div>`;
+      }
+      o.labels.forEach((lab, i) => {
+        let acc = 0;
+        const x = axisW + i * slot + (slot - bw) / 2;
+        o.series.forEach(se => {
+          const v = se.values[i]; if (!v) return;
+          const h = v / max * plotH, y = plotH - (acc + v) / max * plotH + 4; acc += v;
+          g += `<div style="position:absolute;left:${x}px;top:${y}px;width:${bw}px;height:${h}px;background:#${se.color};display:flex;align-items:center;justify-content:center;color:#FFF;font-size:${pt(10)}px">${h > 14 ? v : ""}</div>`;
+        });
+        g += `<div style="position:absolute;left:${axisW + i * slot}px;width:${slot}px;top:${plotH + 10}px;text-align:center;font-size:${pt(11)}px;color:#${RC.GRAY}">${txt(lab)}</div>`;
+      });
+      g += `<div style="position:absolute;left:0;right:0;bottom:0;height:${legendH}px;display:flex;justify-content:center;align-items:center;gap:18px;font-size:${pt(12)}px;color:#${RC.GRAY}">${o.series.map(se => `<span style="display:flex;align-items:center;gap:6px"><i style="width:10px;height:10px;background:#${se.color};display:inline-block"></i>${txt(se.name)}</span>`).join("")}</div>`;
+      add(s, `<div style="${box(o)}">${g}</div>`);
+    },
+    hbar(s, o) {
+      const W = o.w * PX, H = o.h * PX, n = o.labels.length, rowH = H / Math.max(n, 1), bh = rowH / 1.55, labW = W * 0.4, area = W - labW - 40, max = Math.max(1, ...o.values);
+      add(s, `<div style="${box(o)}">${o.labels.map((lab, i) => `<div style="position:absolute;left:0;top:${i * rowH}px;height:${rowH}px;width:${W}px;display:flex;align-items:center">
+        <div style="width:${labW - 10}px;text-align:right;font-size:${pt(11)}px;color:#${RC.GRAY};padding-right:10px;line-height:1.2">${txt(lab)}</div>
+        <div style="width:${Math.max(2, o.values[i] / max * area)}px;height:${bh}px;background:#${o.color}"></div>
+        <div style="padding-left:6px;font-size:${pt(10)}px;color:#${RC.DARK}">${o.values[i]}</div></div>`).join("")}</div>`);
+    },
+    async save(name) {
+      document.body.appendChild(root);
+      try {
+        if (document.fonts) { await document.fonts.load(`400 16px ${RF}`); await document.fonts.load(`700 16px ${RF}`); await document.fonts.ready; }
+        await Promise.all([...root.querySelectorAll("img")].map(im => im.decode ? im.decode().catch(() => {}) : null));
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({ orientation: "landscape", unit: "in", format: [13.333, 7.5], compress: true });
+        pdf.setProperties({ title: meta.title, author: meta.author, creator: "SIP Monitor" });
+        for (let i = 0; i < slides.length; i++) {
+          const c = await html2canvas(slides[i], { scale: 1.6, backgroundColor: null, logging: false, useCORS: true });
+          if (i) pdf.addPage([13.333, 7.5], "landscape");
+          pdf.addImage(c.toDataURL("image/jpeg", 0.9), "JPEG", 0, 0, 13.333, 7.5);
+        }
+        pdf.save(name + ".pdf");
+        return name + ".pdf";
+      } finally { root.remove(); }
+    }
+  };
+  return api;
+}
+
+/* --- isi laporan (sama untuk PPT dan PDF) --- */
+function drawRobotDeck(R, useFilter) {
+  const C = RC;
   const filtered = !!useFilter && Object.keys(AF).length > 0;
   const rows = filtered ? afRows() : dataset.slice();
   const filterNote = Object.keys(AF).map(k => `${AF_DEFS[k].label}: ${afFmt(k)}`).join(", ");
@@ -2830,95 +2995,52 @@ function buildPPTRobot(useFilter) {
   const byStatus = Object.fromEntries(STATUSES.map(s => [s, cnt(rows, d => d.status === s)]));
   const now = new Date();
   const tgl = now.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
-  const bulan = now.toLocaleDateString("id-ID", { month: "long", year: "numeric" });
-  const fmtD = d => d ? d.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "2-digit" }) : "-";
   const cut = (s, n) => { s = String(s || "-").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
   const nf = n => Number(n).toLocaleString("id-ID");
   const presenter = (authUser && authUser.name) || "Tim CCSQM";
+  R.meta(presenter, "Kabar Temuan SIP");
 
-  // ---------- presentasi ----------
-  const pptx = new PptxGenJS();
-  pptx.layout = "LAYOUT_WIDE";
-  pptx.author = presenter; pptx.company = "Telkomsel"; pptx.title = "Kabar Temuan SIP";
-  pptx.theme = { headFontFace: F, bodyFontFace: F };
-  pptx.defineSlideMaster({
-    title: "ROBOT_CONTENT", background: { color: C.WHITE },
-    objects: [
-      { rect: { x: 0, y: 0, w: 13.333, h: 0.09, fill: { color: C.RED } } },
-      { image: { x: 11.55, y: 0.36, w: 1.3, h: 0.355, data: A.logo } },
-      { text: { text: "SIP Monitor · CCSQM Telkomsel", options: { x: 0.6, y: 7.08, w: 6, h: 0.25, fontFace: F, fontSize: 9, color: C.MUTED, margin: 0, valign: "middle" } } }
-    ],
-    slideNumber: { x: 12.3, y: 7.08, w: 0.55, h: 0.25, fontFace: F, fontSize: 9, color: C.MUTED, align: "right", valign: "middle", margin: 0 }
-  });
-  pptx.defineSlideMaster({ title: "ROBOT_PINK", background: { color: C.PINK }, objects: [] });
-
-  const T = (s, txt, o) => s.addText(txt, Object.assign({ fontFace: F, color: C.DARK, margin: 0, valign: "top" }, o));
-  const rr = (s, x, y, w, h, fill, o = {}) => s.addShape(pptx.ShapeType.roundRect, Object.assign({ x, y, w, h, fill: { color: fill }, line: { type: "none" }, rectRadius: 0.16 }, o));
-
-  // gelembung bicara robot + robot di kolom kanan
-  function narrator(s, msg, robotY = 4.15) {
-    s.addText(msg, {
-      shape: pptx.ShapeType.wedgeRoundRectCallout, x: 9.75, y: 1.55, w: 3.1, h: 2.2,
-      fill: { color: C.TINT }, line: { type: "none" }, rectRadius: 0.2,
-      fontFace: F, fontSize: 14, color: C.DEEP, bold: false, valign: "middle", align: "left", margin: [10, 12, 10, 12], lineSpacingMultiple: 1.1
-    });
-    s.addImage({ data: A.robot, x: 10.55, y: robotY, w: 2.05, h: 2.41 });
-  }
+  const T = (s, t, o) => R.text(s, t, o);
+  const rr = (s, x, y, w, h, fill, r) => R.shape(s, "round", { x, y, w, h, fill, r });
+  const dot = (s, x, y, w, h, fill) => R.shape(s, "ellipse", { x, y, w, h, fill });
   function slide(kicker, title, msg) {
-    const s = pptx.addSlide({ masterName: "ROBOT_CONTENT" });
+    const s = R.slide("content");
     T(s, kicker, { x: 0.6, y: 0.36, w: 8, h: 0.3, fontSize: 12, bold: true, color: C.RED });
     T(s, title, { x: 0.6, y: 0.66, w: 10.5, h: 0.62, fontSize: 26, bold: true, valign: "middle" });
-    if (msg) narrator(s, msg);
+    if (msg) { R.bubble(s, msg, { x: 9.75, y: 1.55, w: 3.1, h: 2.2 }); R.image(s, PPT_ASSETS.robot, { x: 10.55, y: 4.15, w: 2.05, h: 2.41 }); }
     return s;
   }
-  const chartBase = {
-    catAxisLabelFontFace: F, catAxisLabelFontSize: 11, catAxisLabelColor: C.GRAY,
-    valAxisLabelFontFace: F, valAxisLabelFontSize: 10, valAxisLabelColor: C.MUTED,
-    valGridLine: { color: C.LINE, size: 0.75 }, catGridLine: { style: "none" },
-    valAxisLineShow: false, catAxisLineShow: false,
-    showLegend: true, legendPos: "b", legendFontFace: F, legendFontSize: 12, legendColor: C.GRAY,
-    showValue: true, dataLabelFontFace: F, dataLabelFontSize: 10, dataLabelFormatCode: "#,##0;;;", barGapWidthPct: 55
-  };
-  function table(s, x, y, widths, header, body, o = {}) {
-    const size = o.size || 11, h = o.rowH || 0.5;
-    const out = [header.map((t, i) => ({ text: t, options: { bold: true, color: C.GRAY, fill: { color: C.CARD }, align: i === 0 || (o.leftCols || []).includes(i) ? "left" : "center" } }))];
-    body.forEach(r => out.push(r.map((v, ci) => ({
-      text: String(v),
-      options: { color: o.colorCol === ci ? o.colorOf(String(v)) : C.DARK, bold: ci === 0 || ci === o.colorCol, align: ci === 0 || (o.leftCols || []).includes(ci) ? "left" : "center" }
-    }))));
-    s.addTable(out, { x, y, w: widths.reduce((a, b) => a + b, 0), colW: widths, rowH: h, fontFace: F, fontSize: size, valign: "middle", margin: [0.04, 0.1, 0.04, 0.1], border: [{ type: "none" }, { type: "none" }, { type: "solid", pt: 0.75, color: C.LINE }, { type: "none" }], autoPage: false });
-  }
-  const note = (s, txt) => T(s, txt, { x: 0.6, y: 6.72, w: 8.9, h: 0.28, fontSize: 9.5, color: C.MUTED });
+  const note = (s, t) => T(s, t, { x: 0.6, y: 6.72, w: 8.9, h: 0.28, fontSize: 9.5, color: C.MUTED });
   const srcNote = `Data Google Sheet SIP per ${tgl}${filtered ? ` · Filter: ${filterNote}` : ""}`;
 
-  // ---------- 1. cover ----------
+  // 1. cover
   {
-    const s = pptx.addSlide({ masterName: "ROBOT_PINK" });
-    s.addShape(pptx.ShapeType.ellipse, { x: 8.1, y: -1.2, w: 6.2, h: 6.2, fill: { color: C.TINT }, line: { type: "none" } });
-    s.addShape(pptx.ShapeType.ellipse, { x: 7.2, y: 4.4, w: 4.2, h: 4.2, fill: { color: "FBD9E0" }, line: { type: "none" } });
-    s.addImage({ data: A.logo, x: 0.7, y: 0.6, w: 1.6, h: 0.437 });
+    const s = R.slide("pink");
+    dot(s, 8.1, -1.2, 6.2, 6.2, C.TINT);
+    dot(s, 7.2, 4.4, 4.2, 4.2, "FBD9E0");
+    R.image(s, PPT_ASSETS.logo, { x: 0.7, y: 0.6, w: 1.6, h: 0.437 });
     T(s, "SIP Monitor", { x: 0.7, y: 1.75, w: 7, h: 0.4, fontSize: 16, bold: true, color: C.RED });
     T(s, `Halo! Ini kabar temuan SIP bulan ${now.toLocaleDateString("id-ID", { month: "long" })}`, { x: 0.7, y: 2.2, w: 7.2, h: 2.2, fontSize: 40, bold: true, lineSpacingMultiple: 0.95 });
     T(s, filtered ? `Fokus: ${cut(filterNote, 70)}` : `Semua temuan Service Improvement Program, data per ${tgl}`, { x: 0.7, y: 4.55, w: 7.0, h: 0.7, fontSize: 15, color: C.GRAY });
     T(s, `${presenter} · CCSQM Telkomsel`, { x: 0.7, y: 6.55, w: 7, h: 0.35, fontSize: 12, color: C.MUTED });
-    s.addImage({ data: A.robot, x: 8.9, y: 1.35, w: 3.9, h: 4.58 });
+    R.image(s, PPT_ASSETS.robot, { x: 8.9, y: 1.35, w: 3.9, h: 4.58 });
   }
 
-  // ---------- 2. agenda ----------
+  // 2. agenda
   {
     const s = slide("Agenda", "Yang akan kita bahas", "Aku rangkum jadi empat bagian singkat, ya. Santai saja!");
     [["Angka utama", "Berapa temuan yang masih jalan"], ["Status dan prioritas", "Sejauh mana progresnya"], ["Yang perlu dibantu", "Temuan dan unit yang butuh dorongan"], ["Topik terbanyak", "Masalah yang paling sering muncul"]]
       .forEach(([t, d], i) => {
         const y = 1.6 + i * 1.25;
         rr(s, 0.6, y, 8.6, 1.05, C.CARD);
-        s.addShape(pptx.ShapeType.ellipse, { x: 0.85, y: y + 0.2, w: 0.65, h: 0.65, fill: { color: C.RED }, line: { type: "none" } });
+        dot(s, 0.85, y + 0.2, 0.65, 0.65, C.RED);
         T(s, String(i + 1), { x: 0.85, y: y + 0.2, w: 0.65, h: 0.65, fontSize: 18, bold: true, color: C.WHITE, align: "center", valign: "middle" });
         T(s, t, { x: 1.8, y: y + 0.18, w: 7, h: 0.4, fontSize: 18, bold: true });
         T(s, d, { x: 1.8, y: y + 0.58, w: 7, h: 0.35, fontSize: 13, color: C.GRAY });
       });
   }
 
-  // ---------- 3. angka utama ----------
+  // 3. angka utama
   {
     const msg = overdue
       ? `Ada ${nf(act.length)} temuan yang masih jalan. ${nf(overdue)} di antaranya sudah lewat target, yuk dikejar!`
@@ -2938,23 +3060,23 @@ function buildPPTRobot(useFilter) {
     note(s, srcNote);
   }
 
-  // ---------- 4. status ----------
+  // 4. status
   {
     const msg = pct >= 50 ? `Sudah ${pct}% temuan selesai. Tinggal sedikit lagi!` : `Baru ${pct}% temuan yang selesai. Masih ada PR nih, semangat!`;
     const s = slide("Status dan prioritas", "Progres penyelesaian", msg);
     const max = Math.max(1, ...STATUSES.map(st => byStatus[st]));
     STATUSES.forEach((st, i) => {
-      const y = 1.75 + i * 1.12, n = byStatus[st], w = Math.max(0.12, 5.6 * n / max);
+      const y = 1.75 + i * 1.12, n = byStatus[st], w = Math.max(0.4, 5.6 * n / max);
       T(s, st, { x: 0.6, y, w: 2.0, h: 0.6, fontSize: 15, bold: true, valign: "middle" });
-      rr(s, 2.65, y + 0.1, 5.6, 0.4, C.CARD, { rectRadius: 0.2 });
-      if (n > 0) rr(s, 2.65, y + 0.1, w, 0.4, ST_COL[st], { rectRadius: 0.2 });
+      rr(s, 2.65, y + 0.1, 5.6, 0.4, C.CARD, 0.5);
+      if (n > 0) rr(s, 2.65, y + 0.1, w, 0.4, ST_COL[st], 0.5);
       T(s, nf(n), { x: 8.35, y, w: 0.9, h: 0.6, fontSize: 18, bold: true, color: ST_COL[st], valign: "middle" });
     });
     T(s, `Total ${nf(total)} temuan · ${nf(nopic)} temuan aktif belum punya PIC`, { x: 0.6, y: 6.25, w: 8.6, h: 0.35, fontSize: 12, color: C.GRAY });
     note(s, srcNote);
   }
 
-  // ---------- 5. prioritas ----------
+  // 5. prioritas
   {
     const PRI = [["Critical", "E4002B"], ["High", "F28C28"], ["Normal", "7D879A"], ["Low", "5DB8A3"]];
     const msg = crit ? `Ada ${nf(crit)} temuan Critical yang belum beres. Ini prioritas utama kita.` : "Kabar baik: tidak ada temuan Critical yang masih terbuka.";
@@ -2962,7 +3084,7 @@ function buildPPTRobot(useFilter) {
     PRI.forEach(([p, col], i) => {
       const x = 0.6 + i * 2.2, n = cnt(act, d => d.priority.toLowerCase() === p.toLowerCase()), all = cnt(rows, d => d.priority.toLowerCase() === p.toLowerCase());
       rr(s, x, 1.6, 2.05, 3.9, C.CARD);
-      s.addShape(pptx.ShapeType.ellipse, { x: x + 0.3, y: 1.9, w: 0.32, h: 0.32, fill: { color: col }, line: { type: "none" } });
+      dot(s, x + 0.3, 1.9, 0.32, 0.32, col);
       T(s, p, { x: x + 0.3, y: 2.35, w: 1.6, h: 0.4, fontSize: 16, bold: true });
       T(s, nf(n), { x: x + 0.3, y: 2.85, w: 1.6, h: 1.1, fontSize: 48, bold: true, color: col, valign: "middle" });
       T(s, `masih aktif\ndari ${nf(all)} temuan`, { x: x + 0.3, y: 4.0, w: 1.6, h: 0.8, fontSize: 12, color: C.GRAY });
@@ -2972,7 +3094,7 @@ function buildPPTRobot(useFilter) {
     note(s, srcNote);
   }
 
-  // ---------- 6. umur per unit ----------
+  // 6. umur per unit
   {
     const pts = act.filter(d => d.aging !== null), g = {};
     pts.forEach(d => d.units.forEach(u => { (g[u] = g[u] || []).push(d); }));
@@ -2981,29 +3103,27 @@ function buildPPTRobot(useFilter) {
     const msg = worstN ? `${worst} punya paling banyak temuan yang lewat ${SLA_DAYS} hari (${nf(worstN)}). Perlu dibantu dorong.` : `Belum ada temuan aktif yang lewat ${SLA_DAYS} hari. Pertahankan!`;
     const s = slide("Yang perlu dibantu", "Umur temuan aktif per unit", msg);
     if (units.length) {
-      const labels = units.map(u => cut(u, 16));
-      const bands = [["Aman (0–14 hari)", a => a <= 14], ["Waspada (15–30 hari)", a => a > 14 && a <= SLA_DAYS], [`Lewat batas (> ${SLA_DAYS} hari)`, a => a > SLA_DAYS]];
-      s.addChart(pptx.ChartType.bar, bands.map(([name, f]) => ({ name, labels, values: units.map(u => cnt(g[u], d => f(d.aging))) })),
-        Object.assign({}, chartBase, { x: 0.5, y: 1.5, w: 8.8, h: 5.15, barDir: "col", barGrouping: "stacked", chartColors: [C.SAFE, C.WARN, C.RED], dataLabelColor: C.WHITE }));
+      const bands = [["Aman (0–14 hari)", a => a <= 14, C.SAFE], ["Waspada (15–30 hari)", a => a > 14 && a <= SLA_DAYS, C.WARN], [`Lewat batas (> ${SLA_DAYS} hari)`, a => a > SLA_DAYS, C.RED]];
+      R.stacked(s, { x: 0.5, y: 1.5, w: 8.8, h: 5.15, labels: units.map(u => cut(u, 16)), series: bands.map(([name, f, color]) => ({ name, color, values: units.map(u => cnt(g[u], d => f(d.aging))) })) });
     } else T(s, "Belum ada temuan aktif yang punya Ack Date.", { x: 0.6, y: 3.5, w: 8.6, h: 0.5, fontSize: 16, color: C.GRAY, align: "center" });
     note(s, srcNote);
   }
 
-  // ---------- 7. perlu perhatian ----------
+  // 7. perlu perhatian
   {
     const list = act.filter(needsAttention).sort((a, b) => attnScore(b) - attnScore(a) || (b.aging || 0) - (a.aging || 0));
     const shown = list.slice(0, 6);
     const msg = list.length ? `Ini ${shown.length} temuan yang paling perlu perhatian. Yuk bantu dorong duluan!` : "Semua temuan aktif aman: sesuai target dan sudah punya PIC.";
     const s = slide("Yang perlu dibantu", `${nf(list.length)} temuan perlu perhatian`, msg);
-    if (shown.length) {
-      table(s, 0.6, 1.55, [3.55, 1.35, 1.6, 0.75, 1.45], ["Temuan", "Unit", "PIC", "Umur", "Alasan"],
-        shown.map(d => [cut(d.issue, 46), cut(d.unit, 14), cut(d.pic, 16), d.aging === null ? "-" : `${d.aging} hr`, reasonsOf(d).map(r => r[0]).join(", ")]),
-        { size: 11, rowH: 0.7, leftCols: [1, 2], colorCol: 4, colorOf: t => /Critical|Lewat target/.test(t) ? C.RED : C.WARN });
-    }
+    if (shown.length) R.table(s, {
+      x: 0.6, y: 1.55, widths: [3.55, 1.35, 1.6, 0.75, 1.45], header: ["Temuan", "Unit", "PIC", "Umur", "Alasan"],
+      body: shown.map(d => [cut(d.issue, 46), cut(d.unit, 14), cut(d.pic, 16), d.aging === null ? "-" : `${d.aging} hr`, reasonsOf(d).map(r => r[0]).join(", ")]),
+      size: 11, rowH: 0.7, leftCols: [1, 2], colorCol: 4, colorOf: t => /Critical|Lewat target/.test(t) ? C.RED : C.WARN
+    });
     note(s, srcNote);
   }
 
-  // ---------- 8. beban unit ----------
+  // 8. beban unit
   {
     const g = {};
     rows.forEach(d => d.units.forEach(u => { (g[u] = g[u] || []).push(d); }));
@@ -3015,12 +3135,14 @@ function buildPPTRobot(useFilter) {
     const kritis = body.filter(r => r[5] === "Kritis").length;
     const msg = kritis ? `${kritis} unit punya temuan yang lewat target. Kita cek bareng, yuk.` : "Semua unit masih aman dari temuan lewat target. Keren!";
     const s = slide("Yang perlu dibantu", "Beban temuan per unit", msg);
-    table(s, 0.6, 1.55, [2.9, 1.0, 1.35, 1.2, 1.0, 1.25], ["Unit", "Aktif", "Lewat target", `> ${SLA_DAYS} hari`, "Selesai", "Kondisi"], body,
-      { size: 12, rowH: Math.min(0.62, 5.0 / (body.length + 1)), colorCol: 5, colorOf: t => t === "Kritis" ? C.RED : t === "Perhatian" ? C.WARN : C.DONE });
+    R.table(s, {
+      x: 0.6, y: 1.55, widths: [2.9, 1.0, 1.35, 1.2, 1.0, 1.25], header: ["Unit", "Aktif", "Lewat target", `> ${SLA_DAYS} hari`, "Selesai", "Kondisi"], body,
+      size: 12, rowH: Math.min(0.62, 5.0 / (body.length + 1)), colorCol: 5, colorOf: t => t === "Kritis" ? C.RED : t === "Perhatian" ? C.WARN : C.DONE
+    });
     note(s, srcNote);
   }
 
-  // ---------- 9. topik & produk ----------
+  // 9. topik & produk
   {
     const tally = f => {
       const m = {};
@@ -3030,32 +3152,29 @@ function buildPPTRobot(useFilter) {
     const topics = tally(d => [d.topic.trim()]), prods = tally(d => d.products);
     const msg = topics.length ? `Topik paling sering muncul: ${cut(topics[0][0], 40)} (${nf(topics[0][1])} temuan). Mungkin perlu solusi permanen.` : "Kolom topik belum banyak diisi. Yuk dilengkapi!";
     const s = slide("Topik terbanyak", "Masalah yang paling sering muncul", msg);
-    const hbar = (x, w, title, data) => {
+    const hb = (x, w, title, data) => {
       T(s, title, { x, y: 1.55, w, h: 0.4, fontSize: 16, bold: true });
       if (!data.length) { T(s, "Belum ada data.", { x, y: 2.1, w, h: 0.4, fontSize: 13, color: C.GRAY }); return; }
-      const d = data.slice().reverse();
-      s.addChart(pptx.ChartType.bar, [{ name: "Temuan", labels: d.map(r => cut(r[0], 22)), values: d.map(r => r[1]) }], Object.assign({}, chartBase, {
-        x, y: 2.0, w, h: 4.6, barDir: "bar", chartColors: [C.RED], showLegend: false, dataLabelColor: C.DARK, dataLabelPosition: "outEnd", valAxisHidden: true, valGridLine: { style: "none" }
-      }));
+      R.hbar(s, { x, y: 2.0, w, h: 4.6, labels: data.map(r => cut(r[0], 22)), values: data.map(r => r[1]), color: C.RED });
     };
-    hbar(0.5, 4.5, "Topik", topics);
-    hbar(5.0, 4.4, "Produk", prods);
+    hb(0.5, 4.5, "Topik", topics);
+    hb(5.0, 4.4, "Produk", prods);
     note(s, srcNote);
   }
 
-  // ---------- 10. penutup ----------
+  // 10. penutup
   {
-    const s = pptx.addSlide({ masterName: "ROBOT_PINK" });
-    s.addShape(pptx.ShapeType.ellipse, { x: -1.4, y: 3.6, w: 5.5, h: 5.5, fill: { color: C.TINT }, line: { type: "none" } });
-    s.addImage({ data: A.logo, x: 11.2, y: 0.6, w: 1.6, h: 0.437 });
-    s.addImage({ data: A.robot, x: 1.0, y: 1.55, w: 3.6, h: 4.23 });
+    const s = R.slide("pink");
+    dot(s, -1.4, 3.6, 5.5, 5.5, C.TINT);
+    R.image(s, PPT_ASSETS.logo, { x: 11.2, y: 0.6, w: 1.6, h: 0.437 });
+    R.image(s, PPT_ASSETS.robot, { x: 1.0, y: 1.55, w: 3.6, h: 4.23 });
     T(s, "Makasih sudah menyimak!", { x: 5.3, y: 1.55, w: 7.4, h: 1.75, fontSize: 40, bold: true, valign: "bottom", lineSpacingMultiple: 0.95 });
     T(s, "Pantau terus perkembangan temuan di dashboard SIP Monitor, dan sampai jumpa di update berikutnya.", { x: 5.3, y: 3.55, w: 7.2, h: 1.0, fontSize: 17, color: C.GRAY });
     T(s, `${presenter} · CCSQM Telkomsel`, { x: 5.3, y: 4.85, w: 7, h: 0.4, fontSize: 13, bold: true, color: C.RED });
   }
 
   const ymd = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-  return savePptx(pptx, `Kabar_Temuan_SIP_${ymd}.pptx`);
+  return R.save(`Kabar_Temuan_SIP_${ymd}`);
 }
 
 /* ---------- login ---------- */
